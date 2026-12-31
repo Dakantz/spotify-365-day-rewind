@@ -19,7 +19,9 @@ class User(Base):
     refreshtoken: Mapped[str] = mapped_column(Text)
     redirecturl: Mapped[str] = mapped_column(Text)
     uri: Mapped[str] = mapped_column(Text)
-    report_weekly: Mapped[bool] = mapped_column(Boolean, server_default=text("false"), default=False)
+    report_weekly: Mapped[bool] = mapped_column(
+        Boolean, server_default=text("false"), default=False
+    )
     report_monthly: Mapped[bool] = mapped_column(
         Boolean, server_default=text("false"), default=False
     )
@@ -38,7 +40,9 @@ class User(Base):
 
 class Play(Base):
     __tablename__ = "plays"
-    __table_args__ = (Index("plays_time_songid_userid_key", "time", "songid", "userid", unique=True),)
+    __table_args__ = (
+        Index("plays_time_songid_userid_key", "time", "songid", "userid", unique=True),
+    )
 
     playid: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     time: Mapped[datetime]

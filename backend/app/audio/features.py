@@ -5,13 +5,13 @@ process pool. The descriptors are classic MIR heuristics (no ML model):
 
 * **tempo** – autocorrelation of a log-mel spectral-flux onset envelope, scored as a comb over
   the first four beat multiples on a 0.5 BPM grid with a log-normal prior around 120 BPM.
-* **energy** – loudness, low dynamic range (compression), brightness and spectral flatness.
-* **danceability** – pulse clarity (normalised autocorrelation at the beat lag), beat
-  strength in the low (kick) band and a preference for 90–135 BPM.
-* **acousticness** – inverse of loudness/compression, sub-bass share, flatness and
-  high-frequency share.
-* **instrumentalness** – inverse of a crude "vocal-ness" score: syllable-rate (2–8 Hz) modulation
-  and pitch movement of the harmonic part in the vocal band. The least reliable of the lot.
+* **energy** – loudness, spectral flatness (noisiness/distortion), non-stationarity and
+  onset density.
+* **danceability** – pulse clarity (normalised autocorrelation at the beat lag), onset
+  density, kick-band periodicity and a preference for 90–140 BPM.
+* **acousticness** – inverse of loudness, flatness, non-stationarity and sub-bass share.
+* **instrumentalness** – stereo side energy in the vocal band (lead vocals are mixed centre)
+  plus harmonic stationarity. A crude proxy; the least reliable of the lot.
 * **valence** – major/minor mode (Krumhansl key profiles on a chroma vector), tempo, brightness
   and energy. Rough at best.
 
@@ -92,11 +92,18 @@ def _stft_mag(frames: np.ndarray) -> np.ndarray:
     return np.abs(np.fft.rfft(frames * window, axis=1)).astype(np.float32)
 
 
-def _median_filter_axis(x: np.ndarray, size: int, axis: int) -> np.ndarray:
-    pad = [(0, 0)] * x.ndim
-    pad[axis] = (size // 2, size // 2)
-    xp = np.pad(x, pad, mode="edge")
-    return np.median(sliding_window_view(xp, size, axis=axis), axis=-1)
+def _row_corr(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Pearson correlation of matching rows of two 2-D arrays."""
+    a = a - a.mean(axis=1, keepdims=True)
+    b = b - b.mean(axis=1, keepdims=True)
+    return (a * b).sum(axis=1) / np.sqrt((a * a).sum(axis=1) * (b * b).sum(axis=1) + 1e-12)
+
+
+def _fine_structure(log_mag: np.ndarray, width: int = 9) -> np.ndarray:
+    """Remove the spectral envelope (moving average over frequency) -> harmonic peaks."""
+    kernel = np.ones(width) / width
+    env = np.apply_along_axis(lambda r: np.convolve(r, kernel, mode="same"), 1, log_mag)
+    return log_mag - env
 
 
 def _autocorr(x: np.ndarray) -> np.ndarray:
@@ -128,18 +135,30 @@ def _estimate_tempo(onset: np.ndarray, fps: float) -> tuple[float, float]:
 
 
 # -- public API --------------------------------------------------------------------------------
-def extract_features(samples: np.ndarray, sr: int = SR) -> dict[str, float]:
-    """Compute approximate audio features from mono PCM (float in -1..1 or int16).
+def extract_features(samples: np.ndarray, sr: int = SR, *, debug: bool = False) -> dict[str, float]:
+    """Compute approximate audio features from PCM (float in -1..1 or int16).
 
-    Returns ``energy, danceability, acousticness, instrumentalness, valence`` in 0..1 and
-    ``tempo`` in BPM. Raises ``ValueError`` for clips shorter than ~3 s or that are silent.
+    ``samples`` is mono ``(n,)`` or stereo ``(n, 2)``; stereo enables the centre-panning cue
+    used for instrumentalness. Returns ``energy, danceability, acousticness,
+    instrumentalness, valence`` in 0..1 and ``tempo`` in BPM. With ``debug=True`` the raw
+    descriptors are included too (``_``-prefixed). Raises ``ValueError`` for clips shorter
+    than 3 s or silent clips.
     """
-    y = np.asarray(samples)
-    if y.ndim > 1:
-        y = y.mean(axis=1 if y.shape[1] <= 8 else 0)
-    if np.issubdtype(y.dtype, np.integer):
-        y = y.astype(np.float32) / float(np.iinfo(y.dtype).max)
-    y = y.astype(np.float32, copy=False)[: int(MAX_SECONDS * sr)]
+    x = np.asarray(samples)
+    if np.issubdtype(x.dtype, np.integer):
+        x = x.astype(np.float32) / float(np.iinfo(x.dtype).max)
+    x = x.astype(np.float32, copy=False)
+    side: np.ndarray | None = None
+    if x.ndim == 2:
+        if x.shape[0] <= 8 < x.shape[1]:
+            x = x.T  # (channels, n) -> (n, channels)
+        if x.shape[1] >= 2:
+            side = (x[:, 0] - x[:, 1]) * 0.5
+        y = x[:, :2].mean(axis=1)
+    else:
+        y = x
+    n = int(MAX_SECONDS * sr)
+    y = y[:n]
     if y.size < 3 * sr:
         raise ValueError("clip too short for analysis")
     rms_total = float(np.sqrt(np.mean(y**2)))
@@ -147,67 +166,53 @@ def extract_features(samples: np.ndarray, sr: int = SR) -> dict[str, float]:
         raise ValueError("clip is silent")
 
     fps = sr / HOP
+    freqs = np.fft.rfftfreq(N_FFT, 1.0 / sr)
     frames = _frames(y)
     mag = _stft_mag(frames)  # (T, F)
     power = mag**2
-    freqs = np.fft.rfftfreq(N_FFT, 1.0 / sr)
     mel = power @ _mel_filterbank(sr, N_FFT, N_MELS).T  # (T, M)
     mel_db = 10.0 * np.log10(mel + 1e-10)
     mel_db = np.maximum(mel_db, mel_db.max() - 80.0)
 
-    # Frame-level loudness and dynamics.
-    frame_rms = np.sqrt(np.mean(frames**2, axis=1))
-    frame_db = 20.0 * np.log10(frame_rms + 1e-8)
-    active = frame_db > frame_db.max() - 50.0
+    # Loudness.
     loudness_db = 20.0 * np.log10(rms_total)
-    dyn_range = float(np.percentile(frame_db[active], 95) - np.percentile(frame_db[active], 10))
 
     # Spectral shape.
-    spec_sum = power.sum(axis=1) + 1e-12
-    centroid = float(np.median((power @ freqs) / spec_sum))
+    centroid = float(np.median((power @ freqs) / (power.sum(axis=1) + 1e-12)))
     log_mag = np.log(mag + 1e-10)
     flatness = float(np.median(np.exp(log_mag.mean(axis=1)) / (mag.mean(axis=1) + 1e-10)))
-    total_power = float(power.sum()) + 1e-12
-    sub_bass = float(power[:, freqs < 120].sum()) / total_power
-    high = float(power[:, freqs > 5000].sum()) / total_power
+    sub_bass = float(power[:, freqs < 120].sum() / (power.sum() + 1e-12))
 
-    # Onset envelope + tempo.
+    # Harmonic stationarity: how similar the fine spectral structure (500 Hz - 3 kHz) is
+    # ~90 ms apart. Sustained piano/pads/ambient -> high; dense, distorted mixes -> low.
+    fine = _fine_structure(log_mag[:, (freqs > 500) & (freqs < 3000)])
+    stationarity = float(np.median(_row_corr(fine[:-4], fine[4:])))
+
+    # Onset envelope (log-mel spectral flux, locally high-passed) + tempo.
     flux = np.maximum(0.0, np.diff(mel_db, axis=0)).mean(axis=1)
     k = max(1, int(fps * 0.5))
     flux = np.maximum(0.0, flux - np.convolve(flux, np.ones(k) / k, mode="same"))
+    onset_mean = float(flux.mean())
     tempo, clarity = _estimate_tempo(flux, fps)
 
-    # Low-band (kick) beat strength: periodicity of the bass envelope.
-    low_bands = mel_db[:, :8]
-    low_flux = np.maximum(0.0, np.diff(low_bands, axis=0)).mean(axis=1)
+    # Low-band (kick/bass) periodicity at the beat lag.
+    low_flux = np.maximum(0.0, np.diff(mel_db[:, :8], axis=0)).mean(axis=1)
     low_flux = low_flux - low_flux.mean()
+    low_strength = 0.0
     if tempo > 0 and np.any(low_flux):
-        lag = 60.0 * fps / tempo
         low_ac = _autocorr(low_flux)
+        lag = 60.0 * fps / tempo
         low_strength = _clip01(float(np.interp(lag, np.arange(low_ac.size), low_ac)))
-    else:
-        low_strength = 0.0
 
-    # Harmonic/percussive split on the mel spectrogram (median filtering).
-    h = _median_filter_axis(mel, 17, axis=0)
-    p = _median_filter_axis(mel, 9, axis=1)
-    harm = mel * (h**2 / (h**2 + p**2 + 1e-12))
-    harmonic_ratio = float(harm.sum() / (mel.sum() + 1e-12))
-
-    # Vocal-ness: syllable-rate modulation + pitch movement of the harmonic vocal band.
-    mel_freqs = _mel_to_hz(np.linspace(_hz_to_mel(30.0), _hz_to_mel(sr / 2), N_MELS + 2))[1:-1]
-    vband = (mel_freqs > 250) & (mel_freqs < 4000)
-    venv = np.log(harm[:, vband].sum(axis=1) + 1e-10)
-    venv = venv - venv.mean()
-    mod = np.abs(np.fft.rfft(venv * np.hanning(venv.size)))
-    mod_f = np.fft.rfftfreq(venv.size, 1.0 / fps)
-    syll = mod[(mod_f >= 2) & (mod_f <= 8)].sum() / (mod[(mod_f >= 0.25) & (mod_f <= 16)].sum()
-                                                       + 1e-10)
-    hv = harm[:, vband]
-    hv_centroid = (hv @ mel_freqs[vband]) / (hv.sum(axis=1) + 1e-10)
-    pitch_move = float(np.median(np.abs(np.diff(np.log2(hv_centroid + 1.0)))))
-    vocal = 0.55 * _ramp(float(syll), 0.30, 0.55) + 0.45 * _ramp(pitch_move, 0.01, 0.06)
-    vocal *= _ramp(harmonic_ratio, 0.35, 0.6)
+    # Centre-panning cue: lead vocals are almost always mixed dead centre, so a mid band
+    # (300 Hz - 3 kHz) with little side energy hints at vocals. None for mono input.
+    side_ratio: float | None = None
+    if side is not None:
+        side = side[:n]
+        band = (freqs > 300) & (freqs < 3000)
+        s_pow = (_stft_mag(_frames(side))[:, band] ** 2).sum()
+        m_pow = power[:, band].sum() + 1e-12
+        side_ratio = float(s_pow / m_pow) if s_pow > 1e-6 * m_pow else None  # dual-mono
 
     # Mode (major/minor) from the average chroma.
     chroma = (power @ _chroma_map(sr, N_FFT).T).mean(axis=0)
@@ -216,29 +221,46 @@ def extract_features(samples: np.ndarray, sr: int = SR) -> dict[str, float]:
     minr = max(np.corrcoef(np.roll(_MINOR, i), chroma)[0, 1] for i in range(12))
     majorness = _clip01(0.5 + 4.0 * float(np.nan_to_num(maj - minr)))
 
-    # -- combine ---------------------------------------------------------------------------
-    loud = _ramp(loudness_db, -28.0, -7.0)
-    compressed = 1.0 - _ramp(dyn_range, 6.0, 30.0)
-    bright = _ramp(centroid, 500.0, 3500.0)
-    noisy = _ramp(flatness, 0.02, 0.4)
-    onset_rate = _ramp(float(flux.mean()), 0.2, 2.0)
-
-    energy = 0.35 * loud + 0.2 * compressed + 0.15 * bright + 0.15 * noisy + 0.15 * onset_rate
-
+    # -- combine (weights hand-tuned on a small set of real previews) ----------------------
+    loud = _ramp(loudness_db, -30.0, -8.0)
+    noisy = _ramp(flatness, 0.05, 0.55)
+    busy = 1.0 - _ramp(stationarity, 0.05, 0.7)
+    percussive = _ramp(onset_mean, 0.15, 0.8)
+    pulse = _ramp(clarity, 0.05, 0.6)
     folded = tempo / 2 if tempo > 160 else tempo
     tempo_pref = float(np.exp(-0.5 * ((folded - 115.0) / 25.0) ** 2)) if folded else 0.0
-    danceability = (0.45 * _ramp(clarity, 0.05, 0.6) + 0.25 * _ramp(low_strength, 0.05, 0.5)
-                    + 0.2 * tempo_pref + 0.1 * (1 - noisy))
 
-    acousticness = 1.0 - (0.3 * loud + 0.25 * compressed + 0.2 * _ramp(sub_bass, 0.03, 0.25)
-                          + 0.15 * noisy + 0.1 * _ramp(high, 0.01, 0.12))
+    energy = 0.35 * loud + 0.3 * noisy + 0.2 * busy + 0.15 * percussive
 
-    instrumentalness = 1.0 - vocal
+    danceability = (
+        0.35 * pulse
+        + 0.3 * percussive
+        + 0.1 * _ramp(low_strength, 0.05, 0.5)
+        + 0.15 * tempo_pref
+        + 0.1 * (1.0 - noisy)
+    )
+    danceability *= 0.5 + 0.5 * busy  # sustained, smooth textures rarely make people dance
 
-    valence = (0.4 * majorness + 0.2 * _ramp(folded, 70.0, 140.0) + 0.15 * bright
-               + 0.25 * danceability)
+    acousticness = _ramp(
+        1.0 - (0.35 * loud + 0.35 * noisy + 0.2 * busy + 0.1 * _ramp(sub_bass, 0.03, 0.3)),
+        0.15,
+        0.95,
+    )
 
-    return {
+    stationary = _ramp(stationarity, 0.1, 0.6)
+    if side_ratio is None:
+        instrumentalness = 0.3 + 0.6 * stationary
+    else:
+        instrumentalness = 0.6 * _ramp(side_ratio, 0.1, 0.9) + 0.4 * stationary
+
+    valence = (
+        0.3 * majorness
+        + 0.3 * _clip01(danceability)
+        + 0.2 * _clip01(energy)
+        + 0.2 * _ramp(folded, 70.0, 140.0)
+    )
+
+    out = {
         "energy": round(_clip01(energy), 3),
         "danceability": round(_clip01(danceability), 3),
         "acousticness": round(_clip01(acousticness), 3),
@@ -246,6 +268,21 @@ def extract_features(samples: np.ndarray, sr: int = SR) -> dict[str, float]:
         "valence": round(_clip01(valence), 3),
         "tempo": round(tempo, 1),
     }
+    if debug:
+        raw = {
+            "loudness_db": loudness_db,
+            "centroid": centroid,
+            "flatness": flatness,
+            "sub_bass": sub_bass,
+            "stationarity": stationarity,
+            "onset_mean": onset_mean,
+            "clarity": clarity,
+            "low_strength": low_strength,
+            "side_ratio": -1.0 if side_ratio is None else side_ratio,
+            "majorness": majorness,
+        }
+        out.update({f"_{k}": round(float(v), 4) for k, v in raw.items()})
+    return out
 
 
 def mood_label(energy: float | None, valence: float | None) -> str | None:

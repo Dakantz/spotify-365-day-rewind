@@ -1,0 +1,142 @@
+<script setup lang="ts">
+/** GitHub-style year calendar of daily minutes; scrolls horizontally on narrow screens. */
+import { computed } from 'vue'
+import type { CalendarDay } from '@/api/types'
+import { intensityLevel } from '@/utils/chart'
+import { formatDate, formatDuration, toIsoDate, WEEKDAYS_SHORT } from '@/utils/format'
+import { addDays } from '@/utils/period'
+
+const props = defineProps<{ year: number; days: CalendarDay[]; maxMinutes: number }>()
+
+interface Cell {
+  date: string
+  minutes: number
+  inYear: boolean
+  future: boolean
+}
+
+const byDate = computed(() => new Map(props.days.map((d) => [d.date, d])))
+
+const weeks = computed<Cell[][]>(() => {
+  const jan1 = new Date(props.year, 0, 1)
+  const start = addDays(jan1, -((jan1.getDay() + 6) % 7))
+  const end = new Date(props.year, 11, 31)
+  const today = new Date()
+  const out: Cell[][] = []
+  for (let d = start; d <= end; d = addDays(d, 7)) {
+    const week: Cell[] = []
+    for (let i = 0; i < 7; i++) {
+      const day = addDays(d, i)
+      const iso = toIsoDate(day)
+      week.push({
+        date: iso,
+        minutes: byDate.value.get(iso)?.minutes ?? 0,
+        inYear: day.getFullYear() === props.year,
+        future: day > today,
+      })
+    }
+    out.push(week)
+  }
+  return out
+})
+
+const months = computed(() =>
+  weeks.value.map((w) => {
+    const first = w.find((c) => c.inYear && c.date.endsWith('-01'))
+    return first ? new Date(`${first.date}T00:00`).toLocaleDateString('en-GB', { month: 'short' }) : ''
+  }),
+)
+</script>
+
+<template>
+  <figure class="cal">
+    <div class="cal__scroll" tabindex="0" :aria-label="`Listening calendar ${year}, scrollable`">
+      <div class="cal__inner">
+        <div class="cal__days" aria-hidden="true">
+          <span v-for="(d, i) in WEEKDAYS_SHORT" :key="d">{{ i % 2 === 0 ? d : '' }}</span>
+        </div>
+        <div class="cal__weeks">
+          <div class="cal__months" aria-hidden="true">
+            <span v-for="(m, i) in months" :key="i">{{ m }}</span>
+          </div>
+          <div class="cal__grid" role="list">
+            <div v-for="(w, wi) in weeks" :key="wi" class="cal__week">
+              <span
+                v-for="c in w"
+                :key="c.date"
+                class="cal__cell"
+                :class="[c.inYear && !c.future ? `lvl-${intensityLevel(c.minutes, maxMinutes)}` : 'is-out']"
+                :role="c.inYear ? 'listitem' : undefined"
+                :aria-label="c.inYear ? `${formatDate(c.date)}: ${formatDuration(c.minutes)}` : undefined"
+                :title="c.inYear ? `${formatDate(c.date)} · ${formatDuration(c.minutes)}` : undefined"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </figure>
+</template>
+
+<style scoped>
+.cal__scroll {
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+.cal__inner {
+  display: flex;
+  gap: 8px;
+  min-width: 760px;
+}
+.cal__days {
+  display: grid;
+  grid-template-rows: 20px repeat(7, 1fr);
+  gap: 3px;
+  font-size: 0.8125rem;
+  color: var(--text-3);
+}
+.cal__days span:first-child {
+  margin-top: 20px;
+}
+.cal__weeks {
+  flex: 1;
+}
+.cal__months,
+.cal__grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+}
+.cal__months {
+  height: 20px;
+  font-size: 0.8125rem;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.cal__week {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  gap: 3px;
+}
+.cal__cell {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: var(--seq-0);
+}
+.cal__cell.is-out {
+  background: transparent;
+}
+.lvl-1 {
+  background: var(--seq-1);
+}
+.lvl-2 {
+  background: var(--seq-2);
+}
+.lvl-3 {
+  background: var(--seq-3);
+}
+.lvl-4 {
+  background: var(--seq-4);
+}
+</style>

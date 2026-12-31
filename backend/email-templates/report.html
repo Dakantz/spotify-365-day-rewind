@@ -1,22 +1,62 @@
-<h1>
-  Your {{info.resolution}} report is in: you spent {{stats.minutes}} minutes
-  listening to music.
-</h1>
+{% extends "_base.html" %}
+{% block title %}Your {{ resolution }} report{% endblock %}
 
-This amounted to {{stats.plays}} plays. Your top artist was
-{{stats.topartist.atrist.name}} and top played song {{stats.topsong.song.name}} with
-{{stats.topsong.plays}} plays.
+{% macro ranking(title, entries) %}
+<tr>
+  <td style="padding:28px 0 8px 0;font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#1ed760;">{{ title }}</td>
+</tr>
+{% for e in entries %}
+<tr>
+  <td style="padding:6px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#122017;border-radius:14px;">
+      <tr>
+        <td width="44" align="center" style="padding:12px 0 12px 12px;font-size:20px;font-weight:800;color:{% if e.rank == 1 %}#1ed760{% else %}#5f7a68{% endif %};">{{ e.rank }}</td>
+        {% if e.image_url %}
+        <td width="48" style="padding:8px 0 8px 8px;"><img src="{{ e.image_url }}" width="48" height="48" alt="" style="display:block;border-radius:10px;border:0;"></td>
+        {% endif %}
+        <td style="padding:12px 12px 12px 14px;">
+          <div style="font-size:16px;font-weight:700;color:#ffffff;">{{ e.name }}</div>
+          {% if e.subtitle %}<div style="font-size:13px;color:#8fa898;">{{ e.subtitle }}</div>{% endif %}
+        </td>
+        <td align="right" style="padding:12px 16px 12px 0;white-space:nowrap;font-size:13px;color:#8fa898;">
+          <span style="font-size:16px;font-weight:700;color:#e8f5ec;">{{ e.plays|number }}</span> plays
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>
+{% endfor %}
+{% endmacro %}
 
-<h2>Your top 5 artists</h2>
-<ul>
-  {{#stats.topartists}}
-  <li>{{artist.name}} - {{plays}} plays</li>
-  {{/stats.topartists}}
-</ul>
+{% block hero %}
+<div style="font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#7fe0a3;">Your {{ resolution }} report · {{ period_label }}</div>
+<div style="padding-top:14px;font-size:30px;line-height:1.2;font-weight:800;color:#ffffff;">Hey {{ user.name }}, you listened to</div>
+<div style="padding-top:6px;font-size:56px;line-height:1.1;font-weight:900;color:#1ed760;">{{ minutes|number }} <span style="font-size:24px;font-weight:700;color:#e8f5ec;">minutes</span></div>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;">
+  <tr>
+    <td style="background-color:#0a1a10;border-radius:999px;padding:10px 18px;font-size:14px;color:#c9dccf;"><b style="color:#ffffff;">{{ plays|number }}</b> plays</td>
+    <td style="width:8px;"></td>
+    <td style="background-color:#0a1a10;border-radius:999px;padding:10px 18px;font-size:14px;color:#c9dccf;"><b style="color:#ffffff;">{{ hours }}</b> hours</td>
+  </tr>
+</table>
+{% endblock %}
 
-<h2>Your top 5 songs</h2>
-<ul>
-  {{#stats.topsongs}}
-  <li>{{song.name}} - {{plays}} plays</li>
-  {{/stats.topsongs}}
-</ul>
+{% block body %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+  {% if top_artist and top_song %}
+  <tr>
+    <td style="padding-top:24px;font-size:16px;color:#c9dccf;">
+      Your top artist was <b style="color:#ffffff;">{{ top_artist.name }}</b>, and you played
+      <b style="color:#ffffff;">{{ top_song.name }}</b> {{ top_song.plays }} times.
+    </td>
+  </tr>
+  {% endif %}
+  {{ ranking("Top 5 artists", top_artists) }}
+  {{ ranking("Top 5 songs", top_songs) }}
+  <tr>
+    <td align="center" style="padding-top:32px;">
+      <a href="{{ public_url }}" style="display:inline-block;background-color:#1ed760;color:#04140a;font-size:16px;font-weight:800;text-decoration:none;padding:16px 32px;border-radius:999px;">See your full stats</a>
+    </td>
+  </tr>
+</table>
+{% endblock %}

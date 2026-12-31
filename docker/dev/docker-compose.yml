@@ -1,0 +1,16 @@
+# Local development services only (run backend/frontend on the host):
+#   docker compose -f docker/dev/docker-compose.yml up -d
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: 365-rewind
+    ports: ["5433:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+  redis:
+    image: redis:8-alpine
+    ports: ["6380:6379"]
+volumes:
+  pgdata: {}

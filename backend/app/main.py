@@ -16,6 +16,8 @@ from app.core.redis import close_redis
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    if get_settings().jwt_secret in ("", "change-me"):
+        logging.getLogger(__name__).warning("JWT_SECRET is not set - sessions are forgeable!")
     app.state.http = httpx.AsyncClient(timeout=20)
     yield
     await app.state.http.aclose()

@@ -5,7 +5,15 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
-from app.schemas.common import ArtistRef, DateRange, Model, RankedArtist, RankedGenre, RankedTrack, TrackRef
+from app.schemas.common import (
+    ArtistRef,
+    DateRange,
+    Model,
+    RankedArtist,
+    RankedGenre,
+    RankedTrack,
+    TrackRef,
+)
 from app.schemas.stats import Persona
 
 

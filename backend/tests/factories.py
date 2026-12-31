@@ -44,7 +44,9 @@ class Factory:
         for gname in genres or []:
             from sqlalchemy import select
 
-            g = (await self.s.execute(select(Genre).where(Genre.name == gname))).scalar_one_or_none()
+            g = (
+                await self.s.execute(select(Genre).where(Genre.name == gname))
+            ).scalar_one_or_none()
             g = g or await self.genre(gname)
             self.s.add(ArtistGenre(artistid=artist.artistid, gid=g.gid))
         await self.s.commit()

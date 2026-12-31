@@ -25,7 +25,11 @@ async def _snapshot(dsn: str, tables: set[str] | None = None) -> dict[str, list[
     conn = await asyncpg.connect(dsn)
     try:
         out = {}
-        for name, q in [("cols", QUERY_COLUMNS), ("cons", QUERY_CONSTRAINTS), ("idx", QUERY_INDEXES)]:
+        for name, q in [
+            ("cols", QUERY_COLUMNS),
+            ("cons", QUERY_CONSTRAINTS),
+            ("idx", QUERY_INDEXES),
+        ]:
             rows = [tuple(r) for r in await conn.fetch(q)]
             if tables is not None:
                 rows = [r for r in rows if r[0] in tables]
@@ -69,6 +73,7 @@ async def test_models_match_prisma_tables(prisma_db: str) -> None:
 
     engine = create_async_engine(prisma_db.replace("postgresql://", "postgresql+asyncpg://"))
     async with engine.connect() as conn:
+
         def check(sync_conn):  # type: ignore[no-untyped-def]
             insp = inspect(sync_conn)
             for table in Base.metadata.sorted_tables:
@@ -79,6 +84,7 @@ async def test_models_match_prisma_tables(prisma_db: str) -> None:
                 for col in table.columns:
                     db_col = next(c for c in insp.get_columns(table.name) if c["name"] == col.name)
                     assert db_col["nullable"] == col.nullable, (table.name, col.name)
+
         await conn.run_sync(check)
     await engine.dispose()
 
@@ -94,9 +100,11 @@ async def test_no_pending_autogenerate_diff() -> None:
 
     engine = create_async_engine(get_settings().async_database_url)
     async with engine.connect() as conn:
+
         def diff(sync_conn):  # type: ignore[no-untyped-def]
             ctx = MigrationContext.configure(sync_conn, opts={"compare_type": True})
             return compare_metadata(ctx, Base.metadata)
+
         changes = await conn.run_sync(diff)
     await engine.dispose()
     assert changes == []

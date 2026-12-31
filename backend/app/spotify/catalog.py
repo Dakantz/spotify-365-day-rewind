@@ -84,7 +84,9 @@ class Catalog:
         out: dict[str, dict[str, Any]] = {}
         by_kind: dict[str, list[str]] = {}
         for uri in uris:
-            by_kind.setdefault(uri.split(":")[1] if uri.count(":") >= 2 else "track", []).append(uri)
+            by_kind.setdefault(uri.split(":")[1] if uri.count(":") >= 2 else "track", []).append(
+                uri
+            )
         for kind, group in by_kind.items():
             if kind == "track":
                 for item in await self.spotify.tracks(group):

@@ -11,7 +11,7 @@ PG_ADMIN = os.environ.get("TEST_PG_ADMIN_URL", "postgresql://postgres@localhost:
 TEST_DB = os.environ.get("TEST_DB_NAME", "rewind_test")
 os.environ["DATABASE_URL"] = PG_ADMIN.rsplit("/", 1)[0] + f"/{TEST_DB}"
 os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "redis://localhost:6380/15")
-os.environ.setdefault("JWT_SECRET", "test-secret")
+os.environ.setdefault("JWT_SECRET", "test-secret-that-is-long-enough-for-hs256")
 os.environ.setdefault("SPOTIFY_CLIENT_ID", "test-client")
 os.environ.setdefault("SPOTIFY_CLIENT_SECRET", "test-secret")
 

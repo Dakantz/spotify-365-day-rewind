@@ -91,9 +91,8 @@ class SpotifyClient:
             if resp.status_code >= 500 and attempt < self.MAX_RETRIES:
                 await asyncio.sleep(0.5 * 2**attempt)
                 continue
-            if resp.status_code == 204 or not resp.content:
-                if resp.is_success:
-                    return None
+            if (resp.status_code == 204 or not resp.content) and resp.is_success:
+                return None
             if not resp.is_success:
                 raise SpotifyError(resp.status_code, resp.text[:300])
             return resp.json()
@@ -176,14 +175,18 @@ class SpotifyClient:
         self, name: str, *, public: bool = False, description: str = ""
     ) -> dict[str, Any]:
         return await self.request(
-            "POST", "/me/playlists", json={"name": name, "public": public, "description": description}
+            "POST",
+            "/me/playlists",
+            json={"name": name, "public": public, "description": description},
         )
 
     async def replace_playlist_items(self, playlist_id: str, uris: list[str]) -> None:
         pid = id_from_uri(playlist_id)
         await self.request("PUT", f"/playlists/{pid}/items", json={"uris": uris[:100]})
         for start in range(100, len(uris), 100):
-            await self.request("POST", f"/playlists/{pid}/items", json={"uris": uris[start:start + 100]})
+            await self.request(
+                "POST", f"/playlists/{pid}/items", json={"uris": uris[start : start + 100]}
+            )
 
     async def change_playlist_details(self, playlist_id: str, **details: Any) -> None:
         await self.request("PUT", f"/playlists/{id_from_uri(playlist_id)}", json=details)
