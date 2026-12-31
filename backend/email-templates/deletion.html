@@ -1,9 +1,22 @@
-<h1>Bye, {{user.name}}</h1>
-<br>
-It was nice recording your user activity.
-<br>
-You've heard over <b>{{stats.minutes}} minutes</b> of music while you were on <b>365 days of rewind</b>.
-<br>
-Hope to see you again,
-<br>
-Benedikt / <a href="https://twitter.com/dakantz">@dakantz</a>
+{% extends "_base.html" %}
+{% block title %}Goodbye{% endblock %}
+
+{% block hero %}
+<div style="font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#7fe0a3;">Account deleted</div>
+<div style="padding-top:14px;font-size:32px;line-height:1.2;font-weight:800;color:#ffffff;">Bye, {{ user.name }}</div>
+{% endblock %}
+
+{% block body %}
+<p style="margin:24px 0 0 0;">It was nice recording your listening activity. While you were with us you heard</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;">
+  <tr>
+    <td align="center" style="background-color:#122017;border-radius:18px;padding:24px;">
+      <div style="font-size:48px;line-height:1.1;font-weight:900;color:#1ed760;">{{ stats.minutes|number }}</div>
+      <div style="font-size:14px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#8fa898;">minutes of music · {{ stats.plays|number }} plays</div>
+    </td>
+  </tr>
+</table>
+<p style="margin:24px 0 0 0;">All your plays, playlists and your account have been removed. Hope to see you again!</p>
+{% endblock %}
+
+{% block footer %}This is the last mail you will get from <a href="{{ public_url }}" style="color:#1ed760;text-decoration:none;">365 days of rewind</a>.{% endblock %}

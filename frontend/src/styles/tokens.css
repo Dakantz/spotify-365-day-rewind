@@ -1,0 +1,151 @@
+/* Design tokens. Dark is the default; light follows prefers-color-scheme unless the
+   user picked a theme (html[data-theme]). */
+
+:root {
+  /* brand */
+  --green: #1fdf67;
+  --green-strong: #17c45a;
+  --on-green: #03140a;
+  --coral: #ff5a36;
+  --on-coral: #1a0602;
+  --yellow: #ffd23f;
+  --on-yellow: #1d1500;
+  --lilac: #c9a7ff;
+  --pink: #ff8fc8;
+  --sky: #47c7ff;
+  --ink: #0b130f;
+  --paper: #ffffff;
+
+  /* type */
+  --font: 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fs-display: clamp(2.5rem, 1.6rem + 3.6vw, 4rem);
+  --fs-h1: clamp(2.25rem, 1.7rem + 2.2vw, 3.25rem);
+  --fs-h2: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  --fs-h3: 1.25rem;
+  --fs-figure: clamp(2.25rem, 1.8rem + 1.8vw, 3.25rem);
+  --fs-body: 1.0625rem;
+  --fs-small: 0.875rem;
+  --fs-tiny: 0.8125rem;
+
+  /* shape & space */
+  --radius-sm: 12px;
+  --radius: 20px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+  --gap: clamp(16px, 2.5vw, 24px);
+  --section: clamp(40px, 6vw, 72px);
+  --content: 1240px;
+  --gutter: clamp(16px, 4vw, 40px);
+  --tap: 44px;
+  --btn-h: 52px;
+  --btn-h-lg: 60px;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur: 180ms;
+
+  /* dark theme (default) */
+  color-scheme: dark;
+  --bg: #0b130f;
+  --bg-raised: #101b15;
+  --surface: #14211a;
+  --surface-2: #1b2b22;
+  --surface-3: #24382d;
+  --text: #f1f7f2;
+  --text-2: #a8bcaf;
+  --text-3: #8aa194;
+  --line: rgba(241, 247, 242, 0.1);
+  --line-strong: rgba(241, 247, 242, 0.22);
+  --accent: var(--green);
+  --accent-text: var(--green);
+  --on-accent: var(--on-green);
+  --focus: #ffd23f;
+  --danger: #ff6b4f;
+  --on-danger: #1a0602;
+  --scrim: rgba(3, 8, 5, 0.72);
+  --skeleton: #1d2d24;
+  --skeleton-hi: #263b30;
+  --shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  --field-green: #1fdf67;
+  --field-ink: #03140a;
+  /* sequential ramp for heatmaps (one hue, dark → light on dark ground) */
+  --seq-0: #18261e;
+  --seq-1: #12482b;
+  --seq-2: #146c3a;
+  --seq-3: #179449;
+  --seq-4: #1fdf67;
+  /* waves on the page ground */
+  --wave-1: #12201a;
+  --wave-2: #163024;
+  --wave-3: #1a412d;
+  --wave-4: #1c5536;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-raised: #ffffff;
+  --surface: #f1f6f2;
+  --surface-2: #e5eee8;
+  --surface-3: #d6e4da;
+  --text: #0b130f;
+  --text-2: #3f5246;
+  --text-3: #56695d;
+  --line: rgba(11, 19, 15, 0.1);
+  --line-strong: rgba(11, 19, 15, 0.22);
+  --accent: #1ed760;
+  --accent-text: #0a7a37;
+  --on-accent: #03140a;
+  --focus: #0b130f;
+  --danger: #c53a1c;
+  --on-danger: #ffffff;
+  --scrim: rgba(11, 19, 15, 0.5);
+  --skeleton: #e6eee8;
+  --skeleton-hi: #f3f7f4;
+  --shadow: 0 18px 40px rgba(11, 19, 15, 0.12);
+  --seq-0: #d9e5dc;
+  --seq-1: #b9edcb;
+  --seq-2: #74dc98;
+  --seq-3: #2cc562;
+  --seq-4: #0a8a3e;
+  --wave-1: #f2faf4;
+  --wave-2: #dcf5e4;
+  --wave-3: #b6ecc8;
+  --wave-4: #7fe0a2;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --bg: #ffffff;
+    --bg-raised: #ffffff;
+    --surface: #f1f6f2;
+    --surface-2: #e5eee8;
+    --surface-3: #d6e4da;
+    --text: #0b130f;
+    --text-2: #3f5246;
+    --text-3: #56695d;
+    --line: rgba(11, 19, 15, 0.1);
+    --line-strong: rgba(11, 19, 15, 0.22);
+    --accent: #1ed760;
+    --accent-text: #0a7a37;
+    --on-accent: #03140a;
+    --focus: #0b130f;
+    --danger: #c53a1c;
+    --on-danger: #ffffff;
+    --scrim: rgba(11, 19, 15, 0.5);
+    --skeleton: #e6eee8;
+    --skeleton-hi: #f3f7f4;
+    --shadow: 0 18px 40px rgba(11, 19, 15, 0.12);
+    --seq-0: #d9e5dc;
+    --seq-1: #b9edcb;
+    --seq-2: #74dc98;
+    --seq-3: #2cc562;
+    --seq-4: #0a8a3e;
+    --wave-1: #f2faf4;
+    --wave-2: #dcf5e4;
+    --wave-3: #b6ecc8;
+    --wave-4: #7fe0a2;
+  }
+}

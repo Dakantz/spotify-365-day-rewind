@@ -1,9 +1,29 @@
-<h1>Hello, {{user.name}}</h1>
+{% extends "_base.html" %}
+{% block title %}Your data export{% endblock %}
 
-As you requested - your user activity. It's all as one <code>.zip</code> in the email as an attachment.
-<br>
-For any question write an email as reply or tweet @ me (<a href="https://twitter.com/dakantz">@dakantz</a>)
-<br>
-Regards,
-<br>
-Benedikt / <a href="https://twitter.com/dakantz">@dakantz</a>
+{% block hero %}
+<div style="font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#7fe0a3;">Data export</div>
+<div style="padding-top:14px;font-size:32px;line-height:1.2;font-weight:800;color:#ffffff;">Hello {{ user.name }}, your listening history is ready.</div>
+{% endblock %}
+
+{% block body %}
+<p style="margin:24px 0 0 0;">As requested, here is everything we recorded for you. It is attached to this mail as a single <b style="color:#ffffff;">.zip</b> file:</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;">
+  <tr>
+    <td style="background-color:#122017;border-radius:14px;padding:16px 18px;">
+      <div style="font-size:15px;font-weight:700;color:#1ed760;">plays.csv</div>
+      <div style="font-size:14px;color:#8fa898;">Every play with time (UTC), song, artist and album.</div>
+    </td>
+  </tr>
+  <tr><td style="height:8px;font-size:0;line-height:0;">&nbsp;</td></tr>
+  <tr>
+    <td style="background-color:#122017;border-radius:14px;padding:16px 18px;">
+      <div style="font-size:15px;font-weight:700;color:#1ed760;">user.json</div>
+      <div style="font-size:14px;color:#8fa898;">Your profile and settings.</div>
+    </td>
+  </tr>
+</table>
+<p style="margin:24px 0 0 0;">Questions? Just reply to this mail.</p>
+{% endblock %}
+
+{% block footer %}You requested this export on <a href="{{ public_url }}" style="color:#1ed760;text-decoration:none;">365 days of rewind</a>.{% endblock %}
