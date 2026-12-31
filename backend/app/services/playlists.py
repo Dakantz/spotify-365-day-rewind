@@ -166,6 +166,9 @@ class PlaylistService:
         self.catalog = catalog
         self._http = http
         self._spotify_factory = spotify_factory
+        # songs considered for an Upbeat/Chill filter that had no audio features; callers
+        # queue them for analysis so the next refresh can rank them
+        self.missing_features: list[int] = []
 
     # -- song selection ---------------------------------------------------------------------
     async def songs_for(
@@ -194,8 +197,10 @@ class PlaylistService:
         target = TARGETS.get(params.filtering)
         if target is None:
             return await self._refs(songids[:PLAYLIST_ITEMS])
-        candidates = await self._refs(songids)
+        by_id = await track_refs(self.session, self.catalog, songids)
+        candidates = [by_id[s] for s in songids if s in by_id]
         features = await self.features_for(songids, candidates)
+        self.missing_features = [s for s in songids if s in by_id and by_id[s].uri not in features]
         picked = pick_closest(candidates, features, target)
         if picked is None:
             log.info("no audio features available, using plain TOP order")

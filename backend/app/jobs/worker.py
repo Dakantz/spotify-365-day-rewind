@@ -6,12 +6,11 @@ Registers a function for every name in :mod:`app.jobs.names` plus the cron sched
 * proactive token refresh, hourly
 * weekly report (Sunday 08:05 UTC) and monthly report (1st, 08:05 UTC)
 * refresh of due auto-refresh playlists, daily
-* pending audio analysis twice an hour (only if ``app.audio.tasks`` provides it)
+* audio-feature backlog twice an hour (unless ``AUDIO_ANALYSIS_ENABLED=false``); new songs from
+  syncs, imports and Upbeat/Chill playlists are also queued individually (``analyze_song``)
 """
 
-import importlib
 import logging
-from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from typing import Any, ClassVar
 
@@ -20,6 +19,7 @@ from arq import cron, func
 from arq.cron import CronJob
 from arq.worker import Function
 
+from app.audio import tasks as audio_tasks
 from app.core.config import get_settings
 from app.core.db import dispose_engine
 from app.core.redis import redis_settings
@@ -27,18 +27,6 @@ from app.jobs import names, tasks
 from app.services.mailer import Mailer
 
 log = logging.getLogger(__name__)
-
-ANALYZE_PENDING_LIMIT = 200
-AUDIO_PROCESSES = 2
-
-
-def _audio_task(name: str) -> Callable[..., Any] | None:
-    """Optional task from ``app.audio.tasks`` (owned by the audio-features module)."""
-    try:
-        module = importlib.import_module("app.audio.tasks")
-    except ImportError:
-        return None
-    return getattr(module, name, None)
 
 
 def _every(minutes: int) -> set[int]:
@@ -57,9 +45,13 @@ def build_functions() -> list[Function]:
         # lifetime exports can hold tens of thousands of unique tracks to look up
         func(tasks.import_history, name=names.IMPORT_HISTORY, keep_result=0, timeout=4 * 3600),
     ]
-    analyze_song = _audio_task("analyze_song")
-    if analyze_song is not None:
-        fns.append(func(analyze_song, name=names.ANALYZE_SONG, keep_result=0))
+    # Audio analysis is always registered (so queued jobs never hit "function not found");
+    # AUDIO_ANALYSIS_ENABLED only controls whether new work is queued and the cron runs.
+    fns += [
+        # keep_result=0 frees analyze:{songid} so a song can be re-queued after a retry delay
+        func(audio_tasks.analyze_song, name=names.ANALYZE_SONG, keep_result=0, timeout=5 * 60),
+        func(analyze_pending, name=names.ANALYZE_PENDING, keep_result=0, timeout=29 * 60),
+    ]
     return fns
 
 
@@ -76,16 +68,21 @@ def build_cron_jobs() -> list[CronJob]:
         cron(tasks.monthly_reports, day=1, hour=8, minute=5, unique=True),
         cron(tasks.refresh_due_playlists, hour=4, minute=20, unique=True),
     ]
-    if _audio_task("analyze_pending") is not None:
+    if get_settings().audio_analysis_enabled:
         jobs.append(cron(analyze_pending, minute={7, 37}, unique=True, timeout=29 * 60))
     return jobs
 
 
-async def analyze_pending(ctx: dict[str, Any]) -> Any:
-    """Cron: analyse songs without audio features (arq cron jobs take no kwargs)."""
-    task = _audio_task("analyze_pending")
-    assert task is not None
-    return await task(ctx, limit=ANALYZE_PENDING_LIMIT)
+async def analyze_pending(ctx: dict[str, Any], limit: int | None = None) -> dict[str, Any]:
+    """Backlog run over songs without audio features (cron, or queued by hand with a limit).
+
+    arq cron jobs take no kwargs, hence the wrapper that fills in the configured batch size.
+    """
+    if not get_settings().audio_analysis_enabled:
+        return {"analyzed": 0, "disabled": True}
+    return await audio_tasks.analyze_pending(
+        ctx, limit=limit or get_settings().audio_analysis_batch
+    )
 
 
 def _configure_app_logging() -> None:
@@ -103,9 +100,10 @@ async def startup(ctx: dict[str, Any]) -> None:
     _configure_app_logging()
     ctx["http"] = httpx.AsyncClient(timeout=20)
     ctx["mailer"] = Mailer()
-    if _audio_task("analyze_song") is not None:
-        ctx["audio_executor"] = ProcessPoolExecutor(max_workers=AUDIO_PROCESSES)
-        ctx["analyze_new_songs"] = True
+    settings = get_settings()
+    if settings.audio_analysis_enabled and settings.audio_analysis_processes > 0:
+        # decoding + feature extraction is CPU-bound: keep it off the event loop
+        ctx["audio_executor"] = ProcessPoolExecutor(max_workers=settings.audio_analysis_processes)
     log.info("worker started")
 
 

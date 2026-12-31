@@ -300,7 +300,6 @@ async def test_init_task_queues_analysis_for_new_songs(
             play_item(sp_track(2), "2026-12-30T02:00:00Z"),
         ],
     )
-    ctx["analyze_new_songs"] = True
     assert await tasks.init_user(ctx, user.userid) == 2
 
     jobs = await ctx["redis"].queued_jobs()

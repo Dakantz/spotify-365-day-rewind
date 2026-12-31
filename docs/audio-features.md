@@ -95,6 +95,25 @@ every clip. numpy + miniaudio add about 60 MB, and the backend already ships num
 detection, but the wheel alone is over 100 MB, and the models are larger still and licensed
 CC BY-NC-SA, which is not suitable here.
 
+## How it runs in the worker
+
+All analysis runs in the arq worker (`app/jobs/worker.py`):
+
+| Trigger | Job | Notes |
+|---|---|---|
+| A sync or history import creates new songs | `analyze_song(songid)` per song | job id `analyze:{songid}` so a song is never queued twice |
+| An Upbeat/Chill playlist preview, creation or refresh meets candidates without features | `analyze_song` for those songs | the next refresh can then rank them |
+| Cron at :07 and :37 | `analyze_pending` | backlog of songs without a row, plus `error` rows after 7 days and `no_preview` rows after 30 days; most-played first |
+| Manually | `analyze_pending(limit)` | e.g. `await redis.enqueue_job("analyze_pending", 1000)` |
+
+Decoding and feature extraction run in a `ProcessPoolExecutor` created at worker startup, so
+the event loop and the other jobs keep running. Settings (env vars):
+
+- `AUDIO_ANALYSIS_ENABLED` (default `true`): `false` stops queuing new work and the cron. The jobs stay
+  registered so anything already queued drains cleanly.
+- `AUDIO_ANALYSIS_BATCH` (default `200`): songs per backlog run.
+- `AUDIO_ANALYSIS_PROCESSES` (default `2`): CPU processes for decoding and feature extraction.
+
 ## Accuracy caveats
 
 * There is no ground truth here. Spotify's endpoint is gone, so the values could not be checked

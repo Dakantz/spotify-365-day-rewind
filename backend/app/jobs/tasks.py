@@ -20,6 +20,7 @@ from app.core.config import get_settings
 from app.core.db import session_scope
 from app.imports.service import run_import
 from app.jobs import names
+from app.jobs.enqueue import queue_audio_analysis
 from app.models import Playlist, User
 from app.services import deletion, export, playlists, reports
 from app.services.mailer import Mailer
@@ -73,11 +74,9 @@ async def _sync(ctx: Ctx, userid: int, *, initial: bool) -> int:
 
 
 async def _queue_analysis(ctx: Ctx, songids: list[int]) -> None:
-    """Queue audio analysis for songs the sync just created (if the worker supports it)."""
-    if not ctx.get("analyze_new_songs"):
-        return
-    for sid in songids:
-        await _redis(ctx).enqueue_job(names.ANALYZE_SONG, sid, _job_id=f"analyze:{sid}")
+    """Queue audio analysis for songs a sync/import just created."""
+    if songids:
+        await queue_audio_analysis(_redis(ctx), songids)
 
 
 async def init_user(ctx: Ctx, userid: int) -> int:
@@ -140,7 +139,9 @@ async def refresh_playlist(ctx: Ctx, playlistid: int) -> bool:
         service = playlists.PlaylistService(
             session, user, spotify, catalog=_catalog(ctx, spotify), http=_http(ctx)
         )
-        return await service.refresh(row)
+        refreshed = await service.refresh(row)
+    await _queue_analysis(ctx, service.missing_features)
+    return refreshed
 
 
 async def refresh_due_playlists(ctx: Ctx) -> int:
