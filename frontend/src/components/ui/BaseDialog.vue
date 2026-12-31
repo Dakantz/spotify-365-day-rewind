@@ -12,8 +12,14 @@ watch(
   (v) => {
     const el = dialog.value
     if (!el) return
-    if (v && !el.open) el.showModal?.() ?? el.setAttribute('open', '')
-    if (!v && el.open) el.close?.() ?? el.removeAttribute('open')
+    if (v && !el.open) {
+      if (typeof el.showModal === 'function') el.showModal()
+      else el.setAttribute('open', '')
+    }
+    if (!v && el.open) {
+      if (typeof el.close === 'function') el.close()
+      else el.removeAttribute('open')
+    }
   },
   { flush: 'post' },
 )
@@ -31,7 +37,14 @@ onBeforeUnmount(() => dialog.value?.open && dialog.value.close?.())
     <div class="dialog__panel">
       <div class="dialog__head">
         <h2 :id="titleId">{{ title }}</h2>
-        <BaseButton icon="close" icon-only variant="ghost" size="sm" label="Close dialog" @click="open = false" />
+        <BaseButton
+          icon="close"
+          icon-only
+          variant="ghost"
+          size="sm"
+          label="Close dialog"
+          @click="open = false"
+        />
       </div>
       <slot />
       <div v-if="$slots.actions" class="dialog__actions"><slot name="actions" /></div>

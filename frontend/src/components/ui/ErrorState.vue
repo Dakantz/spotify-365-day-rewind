@@ -5,7 +5,7 @@ import BaseButton from './BaseButton.vue'
 import Icon from './Icon.vue'
 
 const props = withDefaults(defineProps<{ error?: unknown; title?: string; compact?: boolean }>(), {
-  error: null,
+  error: undefined,
   title: 'Something went wrong',
   compact: false,
 })
@@ -14,7 +14,8 @@ defineEmits<{ retry: [] }>()
 const message = computed(() => {
   const e = props.error
   if (e instanceof ApiError && e.status === 404) return 'We could not find that.'
-  if (e instanceof ApiError && e.status >= 500) return 'The server had a hiccup. Give it another go.'
+  if (e instanceof ApiError && e.status >= 500)
+    return 'The server had a hiccup. Give it another go.'
   if (e instanceof TypeError) return 'Could not reach the server. Check your connection.'
   return e instanceof Error ? e.message : 'Please try again in a moment.'
 })

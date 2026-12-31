@@ -16,8 +16,8 @@ const activeDots = computed(() =>
     <p class="s-mega s-rise" style="--i: 1"><CountUp :value="slide.longest.length" /></p>
     <h2 class="s-title s-rise" style="--i: 2">days in a row</h2>
     <p class="s-body s-rise" style="--i: 3">
-      From {{ formatShortDate(slide.longest.start) }} to {{ formatShortDate(slide.longest.end) }}. Music on {{ slide.active_days }} of
-      {{ slide.total_days }} days.
+      From {{ formatShortDate(slide.longest.start) }} to {{ formatShortDate(slide.longest.end) }}.
+      Music on {{ slide.active_days }} of {{ slide.total_days }} days.
     </p>
     <div class="dots s-rise" style="--i: 4" aria-hidden="true">
       <span v-for="i in dots" :key="i" :class="{ on: i <= activeDots }" />

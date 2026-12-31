@@ -10,7 +10,9 @@ defineProps<{ albums: RankedAlbum[] }>()
   <ol class="albums">
     <li v-for="a in albums" :key="a.album.id" class="albums__item">
       <Artwork :src="a.album.image_url" :alt="''" />
-      <span class="albums__name"><span class="visually-hidden">Number {{ a.rank }}: </span>{{ a.album.name }}</span>
+      <span class="albums__name"
+        ><span class="visually-hidden">Number {{ a.rank }}: </span>{{ a.album.name }}</span
+      >
       <span class="albums__meta">{{ a.album.artist_name }}</span>
       <span class="albums__meta">{{ formatDuration(a.minutes) }}</span>
     </li>
@@ -19,6 +21,7 @@ defineProps<{ albums: RankedAlbum[] }>()
 
 <style scoped>
 .albums {
+  position: relative;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(170px, 1fr);

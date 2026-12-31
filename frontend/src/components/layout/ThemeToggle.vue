@@ -4,7 +4,9 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import { useThemeStore } from '@/stores/theme'
 
 const theme = useThemeStore()
-const label = computed(() => (theme.resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'))
+const label = computed(() =>
+  theme.resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme',
+)
 </script>
 
 <template>

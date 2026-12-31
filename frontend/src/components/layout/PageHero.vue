@@ -2,16 +2,25 @@
 /** Full-bleed page header with a wave band behind the title. */
 import WaveBackground from '@/components/ui/WaveBackground.vue'
 
-withDefaults(defineProps<{ title: string; lead?: string; seed?: number; palette?: readonly string[] }>(), {
-  lead: undefined,
-  seed: 3,
-  palette: undefined,
-})
+withDefaults(
+  defineProps<{ title: string; lead?: string; seed?: number; palette?: readonly string[] }>(),
+  {
+    lead: undefined,
+    seed: 3,
+    palette: () => [
+      'var(--wave-1)',
+      'var(--wave-2)',
+      'var(--wave-3)',
+      'var(--wave-4)',
+      'var(--bg)',
+    ],
+  },
+)
 </script>
 
 <template>
   <section class="hero">
-    <WaveBackground :seed="seed" :coverage="0.55" v-bind="palette ? { palette } : {}" />
+    <WaveBackground :seed="seed" :coverage="0.6" :palette="palette" />
     <div class="container hero__inner">
       <slot name="before" />
       <h1 class="hero__title">{{ title }}</h1>

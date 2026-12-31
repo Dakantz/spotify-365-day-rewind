@@ -7,13 +7,29 @@ withDefaults(defineProps<{ year?: number }>(), { year: () => new Date().getFullY
 
 <template>
   <section class="cta" aria-labelledby="cta-title">
-    <WaveBackground :palette="['#ffb3a1', '#ff8a6b', '#ff6a45', '#e8461f']" :seed="11" :coverage="0.6" />
+    <WaveBackground
+      :palette="['#ffb3a1', '#ff8a6b', '#ff6a45', '#e8461f']"
+      :seed="11"
+      :coverage="0.6"
+    />
     <div class="cta__inner">
       <h2 id="cta-title" class="cta__title">Watch your Rewind</h2>
-      <p class="cta__text">Your year in sound, told in a flick-through story: top artists, the song you could not stop playing, your listening persona and more.</p>
+      <p class="cta__text">
+        Your year in sound, told in a flick-through story: top artists, the song you could not stop
+        playing, your listening persona and more.
+      </p>
       <div class="cta__actions">
-        <BaseButton :to="`/rewind/${year}`" variant="inverse" size="lg" icon="play" data-testid="rewind-cta">Play {{ year }}</BaseButton>
-        <BaseButton to="/rewind/recent" variant="ghost" size="lg" class="cta__ghost">Last 30 days</BaseButton>
+        <BaseButton
+          :to="`/rewind/${year}`"
+          variant="inverse"
+          size="lg"
+          icon="play"
+          data-testid="rewind-cta"
+          >Play {{ year }}</BaseButton
+        >
+        <BaseButton to="/rewind/recent" variant="ghost" size="lg" class="cta__ghost"
+          >Last 30 days</BaseButton
+        >
       </div>
     </div>
   </section>

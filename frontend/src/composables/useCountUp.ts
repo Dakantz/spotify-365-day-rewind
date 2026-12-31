@@ -6,7 +6,9 @@ const raf: (cb: FrameRequestCallback) => number =
     ? (cb) => requestAnimationFrame(cb)
     : (cb) => setTimeout(() => cb(Date.now()), 16) as unknown as number
 const caf: (id: number) => void =
-  typeof cancelAnimationFrame === 'function' ? (id) => cancelAnimationFrame(id) : (id) => clearTimeout(id)
+  typeof cancelAnimationFrame === 'function'
+    ? (id) => cancelAnimationFrame(id)
+    : (id) => clearTimeout(id)
 
 /** easeOutCubic */
 export function easeOut(t: number): number {

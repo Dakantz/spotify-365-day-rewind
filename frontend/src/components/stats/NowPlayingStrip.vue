@@ -20,9 +20,18 @@ const progress = computed(() => {
     <div class="np__text">
       <span class="np__label">Playing now</span>
       <span class="np__name">{{ track.name }}</span>
-      <RouterLink :to="`/artist/${track.artist_id}`" class="np__artist">{{ track.artist_name }}</RouterLink>
+      <RouterLink :to="`/artist/${track.artist_id}`" class="np__artist">{{
+        track.artist_name
+      }}</RouterLink>
     </div>
-    <div class="np__bar" role="progressbar" aria-label="Track progress" :aria-valuenow="Math.round(progress)" aria-valuemin="0" aria-valuemax="100">
+    <div
+      class="np__bar"
+      role="progressbar"
+      aria-label="Track progress"
+      :aria-valuenow="Math.round(progress)"
+      aria-valuemin="0"
+      aria-valuemax="100"
+    >
       <span :style="{ width: `${progress}%` }" />
     </div>
   </div>

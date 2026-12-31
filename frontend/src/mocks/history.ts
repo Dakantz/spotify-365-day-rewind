@@ -36,7 +36,10 @@ export function generateHistory(now: Date = new Date()): History {
     const weekday = (day.getDay() + 6) % 7
     const season = 1 + 0.35 * Math.sin(progress * Math.PI * 4.2)
     const base = 26 + 22 * progress
-    const count = Math.max(1, Math.round(base * season * (WEEKDAY_FACTOR[weekday] ?? 1) * (0.55 + rng() * 0.9)))
+    const count = Math.max(
+      1,
+      Math.round(base * season * (WEEKDAY_FACTOR[weekday] ?? 1) * (0.55 + rng() * 0.9)),
+    )
 
     // artist weights drift over time to create eras and discoveries
     const weights = artists.map((a) => {

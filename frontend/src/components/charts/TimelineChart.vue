@@ -35,14 +35,21 @@ const area = computed(() => {
   const baseY = pad.top + innerH.value
   return `${linePath(pts)} L${pts[pts.length - 1]![0].toFixed(1)} ${baseY} L${pts[0]![0].toFixed(1)} ${baseY} Z`
 })
-const ticks = computed(() => [0, 0.5, 1].map((f) => ({ y: pad.top + innerH.value * (1 - f), v: max.value * f })))
+const ticks = computed(() =>
+  [0, 0.5, 1].map((f) => ({ y: pad.top + innerH.value * (1 - f), v: max.value * f })),
+)
 
 const fmtX = (iso: string) => (props.scale === 'month' ? formatMonth(iso) : formatShortDate(iso))
 const xLabels = computed(() => {
   const n = props.points.length
   if (!n) return []
   const idx = n < 3 ? [0, n - 1] : [0, Math.floor((n - 1) / 2), n - 1]
-  return [...new Set(idx)].map((i) => ({ x: xy.value[i]![0], text: fmtX(props.points[i]!.start), i, n }))
+  return [...new Set(idx)].map((i) => ({
+    x: xy.value[i]![0],
+    text: fmtX(props.points[i]!.start),
+    i,
+    n,
+  }))
 })
 
 function onMove(e: PointerEvent) {
@@ -79,7 +86,9 @@ const activeXY = computed(() => (active.value != null ? xy.value[active.value] :
       <g class="timeline__grid">
         <g v-for="t in ticks" :key="t.y">
           <line :x1="pad.left" :x2="width - pad.right" :y1="t.y" :y2="t.y" />
-          <text :x="pad.left - 8" :y="t.y" dy="0.35em" text-anchor="end">{{ formatNumber(t.v) }}</text>
+          <text :x="pad.left - 8" :y="t.y" dy="0.35em" text-anchor="end">
+            {{ formatNumber(t.v) }}
+          </text>
         </g>
       </g>
       <path v-if="area" :d="area" class="timeline__area" />
@@ -95,7 +104,13 @@ const activeXY = computed(() => (active.value != null ? xy.value[active.value] :
         {{ l.text }}
       </text>
       <g v-if="activeXY">
-        <line :x1="activeXY[0]" :x2="activeXY[0]" :y1="pad.top" :y2="pad.top + innerH" class="timeline__cross" />
+        <line
+          :x1="activeXY[0]"
+          :x2="activeXY[0]"
+          :y1="pad.top"
+          :y2="pad.top + innerH"
+          class="timeline__cross"
+        />
         <circle :cx="activeXY[0]" :cy="activeXY[1]" r="6" class="timeline__dot" />
       </g>
     </svg>
@@ -103,10 +118,24 @@ const activeXY = computed(() => (active.value != null ? xy.value[active.value] :
       {{ fmtX(activePoint.start) }} · {{ formatDuration(activePoint.minutes) }}
     </ChartTooltip>
     <table class="visually-hidden">
-      <caption>{{ label }}</caption>
-      <thead><tr><th scope="col">Period starting</th><th scope="col">Minutes</th><th scope="col">Plays</th></tr></thead>
+      <caption>
+        {{
+          label
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Period starting</th>
+          <th scope="col">Minutes</th>
+          <th scope="col">Plays</th>
+        </tr>
+      </thead>
       <tbody>
-        <tr v-for="p in points" :key="p.start"><td>{{ fmtX(p.start) }}</td><td>{{ Math.round(p.minutes) }}</td><td>{{ p.plays }}</td></tr>
+        <tr v-for="p in points" :key="p.start">
+          <td>{{ fmtX(p.start) }}</td>
+          <td>{{ Math.round(p.minutes) }}</td>
+          <td>{{ p.plays }}</td>
+        </tr>
       </tbody>
     </table>
   </figure>

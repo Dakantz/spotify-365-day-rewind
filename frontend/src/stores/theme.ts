@@ -15,7 +15,8 @@ export function applyTheme(mode: ThemeMode): void {
 }
 
 export const useThemeStore = defineStore('theme', () => {
-  const stored = (typeof localStorage !== 'undefined' && localStorage.getItem(KEY)) as ThemeMode | null
+  const stored = (typeof localStorage !== 'undefined' &&
+    localStorage.getItem(KEY)) as ThemeMode | null
   const mode = ref<ThemeMode>(stored ?? 'system')
   const systemLight = ref(systemPrefersLight())
 

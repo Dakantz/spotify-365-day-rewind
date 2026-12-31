@@ -12,7 +12,12 @@ const today = computed(() => toIsoDate(new Date()))
 
 <template>
   <div class="period">
-    <SegmentedControl v-model="key" :options="options" label="Time period" data-testid="period-switcher" />
+    <SegmentedControl
+      v-model="key"
+      :options="options"
+      label="Time period"
+      data-testid="period-switcher"
+    />
     <div v-if="key === 'custom'" class="period__custom">
       <label>
         <span>From</span>

@@ -12,8 +12,12 @@ const info = computed(() => PERSONAS[props.slide.persona])
   <div class="s-wrap">
     <p class="s-kicker s-rise">Your listening persona</p>
     <h2 class="s-title s-rise" style="--i: 1">{{ info.title }}</h2>
-    <div class="s-pop clock-wrap"><RadialClock :values="slide.by_hour" :peak="slide.peak_hour" :size="240" tone="ink" /></div>
-    <p class="s-body s-rise" style="--i: 3">{{ info.blurb }} Peak hour: {{ formatHour(slide.peak_hour) }}.</p>
+    <div class="s-pop clock-wrap">
+      <RadialClock :values="slide.by_hour" :peak="slide.peak_hour" :size="240" tone="ink" />
+    </div>
+    <p class="s-body s-rise" style="--i: 3">
+      {{ info.blurb }} Peak hour: {{ formatHour(slide.peak_hour) }}.
+    </p>
   </div>
 </template>
 

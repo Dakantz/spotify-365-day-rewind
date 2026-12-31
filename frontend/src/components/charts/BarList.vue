@@ -11,9 +11,12 @@ export interface BarListItem {
   to?: string
 }
 
-const props = withDefaults(defineProps<{ items: BarListItem[]; tone?: 'accent' | 'coral' | 'yellow' | 'lilac' }>(), {
-  tone: 'accent',
-})
+const props = withDefaults(
+  defineProps<{ items: BarListItem[]; tone?: 'accent' | 'coral' | 'yellow' | 'lilac' }>(),
+  {
+    tone: 'accent',
+  },
+)
 const max = computed(() => maxOf(props.items.map((i) => i.value)) || 1)
 </script>
 
@@ -25,7 +28,10 @@ const max = computed(() => maxOf(props.items.map((i) => i.value)) || 1)
         <span class="barlist__value">{{ item.display }}</span>
       </div>
       <div class="barlist__track" aria-hidden="true">
-        <span class="barlist__fill" :style="{ width: `${Math.max(2, (item.value / max) * 100)}%` }" />
+        <span
+          class="barlist__fill"
+          :style="{ width: `${Math.max(2, (item.value / max) * 100)}%` }"
+        />
       </div>
     </li>
   </ol>

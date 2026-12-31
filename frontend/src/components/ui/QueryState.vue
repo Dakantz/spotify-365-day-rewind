@@ -17,7 +17,7 @@ withDefaults(
     emptyIcon?: IconName
   }>(),
   {
-    error: null,
+    error: undefined,
     empty: false,
     emptyTitle: 'Nothing here yet',
     emptyText: 'Your first plays arrive within 5 minutes of logging in.',

@@ -113,7 +113,8 @@ export function useStoryPlayer(opts: StoryPlayerOptions) {
 
   onScopeDispose(() => {
     stop()
-    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility)
+    if (typeof document !== 'undefined')
+      document.removeEventListener('visibilitychange', onVisibility)
   })
 
   return {

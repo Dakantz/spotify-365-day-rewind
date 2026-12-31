@@ -43,7 +43,9 @@ const weeks = computed<Cell[][]>(() => {
 const months = computed(() =>
   weeks.value.map((w) => {
     const first = w.find((c) => c.inYear && c.date.endsWith('-01'))
-    return first ? new Date(`${first.date}T00:00`).toLocaleDateString('en-GB', { month: 'short' }) : ''
+    return first
+      ? new Date(`${first.date}T00:00`).toLocaleDateString('en-GB', { month: 'short' })
+      : ''
   }),
 )
 </script>
@@ -65,10 +67,16 @@ const months = computed(() =>
                 v-for="c in w"
                 :key="c.date"
                 class="cal__cell"
-                :class="[c.inYear && !c.future ? `lvl-${intensityLevel(c.minutes, maxMinutes)}` : 'is-out']"
+                :class="[
+                  c.inYear && !c.future ? `lvl-${intensityLevel(c.minutes, maxMinutes)}` : 'is-out',
+                ]"
                 :role="c.inYear ? 'listitem' : undefined"
-                :aria-label="c.inYear ? `${formatDate(c.date)}: ${formatDuration(c.minutes)}` : undefined"
-                :title="c.inYear ? `${formatDate(c.date)} · ${formatDuration(c.minutes)}` : undefined"
+                :aria-label="
+                  c.inYear ? `${formatDate(c.date)}: ${formatDuration(c.minutes)}` : undefined
+                "
+                :title="
+                  c.inYear ? `${formatDate(c.date)} · ${formatDuration(c.minutes)}` : undefined
+                "
               />
             </div>
           </div>
@@ -79,34 +87,37 @@ const months = computed(() =>
 </template>
 
 <style scoped>
+.cal {
+  --cell: 14px;
+  --gap: 3px;
+}
 .cal__scroll {
+  position: relative;
   overflow-x: auto;
   padding-bottom: 8px;
 }
 .cal__inner {
   display: flex;
   gap: 8px;
-  min-width: 760px;
+  width: max-content;
 }
 .cal__days {
   display: grid;
-  grid-template-rows: 20px repeat(7, 1fr);
-  gap: 3px;
+  grid-template-rows: 20px repeat(7, var(--cell));
+  row-gap: var(--gap);
   font-size: 0.8125rem;
+  line-height: var(--cell);
   color: var(--text-3);
 }
 .cal__days span:first-child {
-  margin-top: 20px;
-}
-.cal__weeks {
-  flex: 1;
+  grid-row-start: 2;
 }
 .cal__months,
 .cal__grid {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 3px;
+  grid-auto-columns: var(--cell);
+  gap: var(--gap);
 }
 .cal__months {
   height: 20px;
@@ -116,11 +127,12 @@ const months = computed(() =>
 }
 .cal__week {
   display: grid;
-  grid-template-rows: repeat(7, 1fr);
-  gap: 3px;
+  grid-template-rows: repeat(7, var(--cell));
+  gap: var(--gap);
 }
 .cal__cell {
-  aspect-ratio: 1;
+  width: var(--cell);
+  height: var(--cell);
   border-radius: 3px;
   background: var(--seq-0);
 }
@@ -138,5 +150,10 @@ const months = computed(() =>
 }
 .lvl-4 {
   background: var(--seq-4);
+}
+@media (min-width: 1100px) {
+  .cal {
+    --cell: 16px;
+  }
 }
 </style>

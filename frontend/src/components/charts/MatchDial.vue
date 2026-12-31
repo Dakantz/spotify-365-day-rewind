@@ -12,7 +12,15 @@ const dash = computed(() => `${(clamped.value / 100) * LEN} ${LEN}`)
 </script>
 
 <template>
-  <div class="dial" :style="{ width: `${size}px` }" role="meter" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="value" :aria-label="`Taste match ${value}%`">
+  <div
+    class="dial"
+    :style="{ width: `${size}px` }"
+    role="meter"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    :aria-valuenow="value"
+    :aria-label="`Taste match ${value}%`"
+  >
     <svg viewBox="0 0 200 116" aria-hidden="true">
       <path d="M20 100 A80 80 0 0 1 180 100" class="dial__track" />
       <path d="M20 100 A80 80 0 0 1 180 100" class="dial__value" :stroke-dasharray="dash" />

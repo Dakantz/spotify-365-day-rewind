@@ -44,7 +44,11 @@ const attrs = computed(() => {
     :is="tag"
     v-bind="attrs"
     class="btn"
-    :class="[`btn--${variant}`, `btn--${size}`, { 'btn--block': block, 'btn--icon': iconOnly, 'is-loading': loading }]"
+    :class="[
+      `btn--${variant}`,
+      `btn--${size}`,
+      { 'btn--block': block, 'btn--icon': iconOnly, 'is-loading': loading },
+    ]"
     :aria-label="label"
     :aria-busy="loading || undefined"
   >

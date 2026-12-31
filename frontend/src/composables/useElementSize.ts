@@ -1,7 +1,10 @@
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 
 /** Observe an element's content-box width/height. */
-export function useElementSize(el: Ref<HTMLElement | null>, fallback = { width: 640, height: 240 }) {
+export function useElementSize(
+  el: Ref<HTMLElement | null>,
+  fallback = { width: 640, height: 240 },
+) {
   const width = ref(fallback.width)
   const height = ref(fallback.height)
   let ro: ResizeObserver | null = null

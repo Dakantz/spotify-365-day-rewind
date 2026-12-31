@@ -3,7 +3,7 @@
  * Debounced search combobox. `search` returns the results for a term; selecting a
  * result emits `select`. Fully keyboard operable (arrows, Enter, Escape).
  */
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue'
 import Icon from './Icon.vue'
 
 const props = withDefaults(
@@ -20,7 +20,7 @@ const emit = defineEmits<{ select: [item: T] }>()
 defineSlots<{ item(props: { item: T }): unknown }>()
 
 const term = ref('')
-const results = ref<T[]>([]) as { value: T[] }
+const results = shallowRef([]) as Ref<T[]>
 const open = ref(false)
 const active = ref(-1)
 const loading = ref(false)

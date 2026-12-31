@@ -21,7 +21,9 @@ const { data: me } = useMe()
         </RouterLink>
       </nav>
       <div class="topbar__actions">
-        <BaseButton to="/rewind" variant="primary" size="sm" icon="story" class="topbar__rewind">Rewind</BaseButton>
+        <BaseButton to="/rewind" variant="primary" size="sm" icon="story" class="topbar__rewind"
+          >Rewind</BaseButton
+        >
         <ThemeToggle />
         <RouterLink to="/settings" class="topbar__me" aria-label="Settings and account">
           <Artwork :src="me?.image_url" :alt="''" :size="44" round />

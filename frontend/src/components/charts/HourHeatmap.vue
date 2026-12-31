@@ -8,7 +8,9 @@ const props = defineProps<{ data: readonly (readonly number[])[] }>()
 const max = computed(() => maxOf(props.data.flat()))
 const active = ref<string | null>(null)
 const rows = computed(() =>
-  Array.from({ length: 7 }, (_, d) => Array.from({ length: 24 }, (_, h) => props.data[d]?.[h] ?? 0)),
+  Array.from({ length: 7 }, (_, d) =>
+    Array.from({ length: 24 }, (_, h) => props.data[d]?.[h] ?? 0),
+  ),
 )
 </script>
 
@@ -18,7 +20,9 @@ const rows = computed(() =>
       <div class="heat__grid" role="grid" aria-label="Minutes by weekday and hour">
         <div class="heat__row heat__row--head" role="row">
           <span role="columnheader" class="heat__corner" />
-          <span v-for="h in 24" :key="h" role="columnheader" class="heat__hour">{{ (h - 1) % 6 === 0 ? formatHour(h - 1) : '' }}</span>
+          <span v-for="h in 24" :key="h" role="columnheader" class="heat__hour">{{
+            (h - 1) % 6 === 0 ? formatHour(h - 1) : ''
+          }}</span>
         </div>
         <div v-for="(row, d) in rows" :key="d" class="heat__row" role="row">
           <span role="rowheader" class="heat__day">{{ WEEKDAYS_SHORT[d] }}</span>
@@ -47,6 +51,7 @@ const rows = computed(() =>
 
 <style scoped>
 .heat__scroll {
+  position: relative;
   overflow-x: auto;
   padding-bottom: 4px;
 }

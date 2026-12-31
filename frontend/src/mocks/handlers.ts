@@ -133,7 +133,9 @@ function compare(otherId: string, r: Range): Comparison {
       their_minutes: theirs.get(a.id) ?? 0,
     }))
     .sort((a, b) => b.my_minutes + b.their_minutes - (a.my_minutes + a.their_minutes))
-  const onlyMe = artists.filter((a) => (mine.get(a.id) ?? 0) > 0 && !theirs.has(a.id)).map(toArtistRef)
+  const onlyMe = artists
+    .filter((a) => (mine.get(a.id) ?? 0) > 0 && !theirs.has(a.id))
+    .map(toArtistRef)
   const onlyThem = artists.filter((a) => !mine.has(a.id) && theirs.has(a.id)).map(toArtistRef)
   const sharedIds = new Set(shared.map((s) => s.artist.id))
   const sharedTracks = stats
@@ -167,7 +169,12 @@ function leaderboard(q: URLSearchParams): LeaderboardEntry[] {
     const rng = createRng(hashString(u.id + (artistId ?? '')))
     const perDay = (artistId ? 6 : 70) * (0.3 + rng() * 1.6)
     const minutes = Math.round(perDay * days)
-    return { user: { id: u.id, name: u.name, image_url: u.image_url }, minutes, plays: Math.round(minutes / 3.4), is_me: false }
+    return {
+      user: { id: u.id, name: u.name, image_url: u.image_url },
+      minutes,
+      plays: Math.round(minutes / 3.4),
+      is_me: false,
+    }
   })
   if (me.allow_public_display) rows.push({ user: mePublic, ...myTotals, is_me: true })
   return rows
@@ -272,7 +279,11 @@ const routes: [string, RegExp, Handler][] = [
       return me
     },
   ],
-  ['POST', /^\/me\/export$/, () => ({ message: 'Export queued — you will receive an email with a zip file.' })],
+  [
+    'POST',
+    /^\/me\/export$/,
+    () => ({ message: 'Export queued — you will receive an email with a zip file.' }),
+  ],
   ['DELETE', /^\/me$/, () => ({ message: 'Account deletion queued.' })],
   [
     'GET',
@@ -288,15 +299,43 @@ const routes: [string, RegExp, Handler][] = [
     /^\/stats\/timeline$/,
     ({ q }) => stats.timeline(rangeOf(q), (q.get('scale') ?? 'day') as Scale, scopeFactor(q)),
   ],
-  ['GET', /^\/stats\/top\/tracks$/, ({ q }) => paginate(stats.topTracks(rangeOf(q), scopeFactor(q)), q)],
-  ['GET', /^\/stats\/top\/artists$/, ({ q }) => paginate(stats.topArtists(rangeOf(q), scopeFactor(q)), q)],
-  ['GET', /^\/stats\/top\/albums$/, ({ q }) => paginate(stats.topAlbums(rangeOf(q), scopeFactor(q)), q)],
-  ['GET', /^\/stats\/top\/genres$/, ({ q }) => paginate(stats.topGenres(rangeOf(q), scopeFactor(q)), q)],
+  [
+    'GET',
+    /^\/stats\/top\/tracks$/,
+    ({ q }) => paginate(stats.topTracks(rangeOf(q), scopeFactor(q)), q),
+  ],
+  [
+    'GET',
+    /^\/stats\/top\/artists$/,
+    ({ q }) => paginate(stats.topArtists(rangeOf(q), scopeFactor(q)), q),
+  ],
+  [
+    'GET',
+    /^\/stats\/top\/albums$/,
+    ({ q }) => paginate(stats.topAlbums(rangeOf(q), scopeFactor(q)), q),
+  ],
+  [
+    'GET',
+    /^\/stats\/top\/genres$/,
+    ({ q }) => paginate(stats.topGenres(rangeOf(q), scopeFactor(q)), q),
+  ],
   ['GET', /^\/stats\/recent$/, ({ q }) => recent(q)],
-  ['GET', /^\/stats\/rhythm$/, ({ q }) => stats.rhythm(rangeOf(q), q.get('tz') ?? 'UTC', scopeFactor(q))],
-  ['GET', /^\/stats\/calendar$/, ({ q }) => stats.calendar(Number(q.get('year') ?? new Date().getFullYear()))],
+  [
+    'GET',
+    /^\/stats\/rhythm$/,
+    ({ q }) => stats.rhythm(rangeOf(q), q.get('tz') ?? 'UTC', scopeFactor(q)),
+  ],
+  [
+    'GET',
+    /^\/stats\/calendar$/,
+    ({ q }) => stats.calendar(Number(q.get('year') ?? new Date().getFullYear())),
+  ],
   ['GET', /^\/stats\/streaks$/, () => stats.streaks()],
-  ['GET', /^\/stats\/discoveries$/, ({ q }) => stats.discoveries(rangeOf(q), Number(q.get('limit') ?? 10))],
+  [
+    'GET',
+    /^\/stats\/discoveries$/,
+    ({ q }) => stats.discoveries(rangeOf(q), Number(q.get('limit') ?? 10)),
+  ],
   ['GET', /^\/stats\/repeats$/, ({ q }) => stats.repeats(rangeOf(q), Number(q.get('limit') ?? 10))],
   [
     'GET',
@@ -312,7 +351,8 @@ const routes: [string, RegExp, Handler][] = [
     /^\/rewind\/years$/,
     () => {
       const years: number[] = []
-      for (let y = new Date().getFullYear(); y >= new Date(stats.firstPlay).getFullYear(); y--) years.push(y)
+      for (let y = new Date().getFullYear(); y >= new Date(stats.firstPlay).getFullYear(); y--)
+        years.push(y)
       return { years }
     },
   ],
@@ -344,13 +384,20 @@ const routes: [string, RegExp, Handler][] = [
     },
   ],
   ['GET', /^\/users\/([^/]+)$/, ({ params }) => profile(decodeURIComponent(params[0] ?? ''))],
-  ['GET', /^\/compare\/([^/]+)$/, ({ q, params }) => compare(decodeURIComponent(params[0] ?? ''), rangeOf(q))],
+  [
+    'GET',
+    /^\/compare\/([^/]+)$/,
+    ({ q, params }) => compare(decodeURIComponent(params[0] ?? ''), rangeOf(q)),
+  ],
   [
     'GET',
     /^\/artists\/search$/,
     ({ q }) => {
       const term = (q.get('q') ?? '').toLowerCase()
-      return artists.filter((a) => a.name.toLowerCase().includes(term)).slice(0, 10).map(toArtistRef)
+      return artists
+        .filter((a) => a.name.toLowerCase().includes(term))
+        .slice(0, 10)
+        .map(toArtistRef)
     },
   ],
   ['GET', /^\/playlists$/, () => playlists],
@@ -418,7 +465,11 @@ export function createMockFetch(opts: MockOptions = {}) {
       if (!match) continue
       try {
         const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
-        return json(handler({ q: url.searchParams, body, params: match.slice(1) }))
+        const accepted = path === '/me/export' || (path === '/me' && method === 'DELETE')
+        return json(
+          handler({ q: url.searchParams, body, params: match.slice(1) }),
+          accepted ? 202 : 200,
+        )
       } catch (err) {
         if (err instanceof HttpError) return json({ detail: err.message }, err.status)
         return json({ detail: String(err) }, 500)

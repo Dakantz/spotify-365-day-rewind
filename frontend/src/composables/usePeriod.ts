@@ -26,9 +26,7 @@ export function usePeriod() {
   const tz = localTimeZone()
   const params = computed(() => ({ ...rangeToParams(range.value), tz }))
   const scale = computed(() => timelineScale(range.value))
-  const label = computed(
-    () => PERIOD_OPTIONS.find((o) => o.key === key.value)?.label ?? 'Custom',
-  )
+  const label = computed(() => PERIOD_OPTIONS.find((o) => o.key === key.value)?.label ?? 'Custom')
   const description = computed(() => describeRange(range.value))
 
   return { key, customFrom, customTo, range, params, scale, label, description, tz }

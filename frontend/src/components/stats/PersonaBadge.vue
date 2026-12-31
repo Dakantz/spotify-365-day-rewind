@@ -7,7 +7,11 @@ import { personaInfo } from '@/utils/persona'
 const props = defineProps<{ persona: Persona | null }>()
 const info = computed(() => personaInfo(props.persona))
 const icon = computed(() =>
-  props.persona === 'early_bird' || props.persona === 'daytime' ? 'sun' : props.persona === 'night_owl' ? 'moon' : 'sparkle',
+  props.persona === 'early_bird' || props.persona === 'daytime'
+    ? 'sun'
+    : props.persona === 'night_owl'
+      ? 'moon'
+      : 'sparkle',
 )
 </script>
 

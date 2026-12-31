@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import Skeleton from '@/components/ui/Skeleton.vue'
-withDefaults(defineProps<{ rows?: number; variant?: 'list' | 'grid' | 'figures' | 'chart' }>(), { rows: 5, variant: 'list' })
+withDefaults(defineProps<{ rows?: number; variant?: 'list' | 'grid' | 'figures' | 'chart' }>(), {
+  rows: 5,
+  variant: 'list',
+})
 </script>
 
 <template>
@@ -11,7 +14,12 @@ withDefaults(defineProps<{ rows?: number; variant?: 'list' | 'grid' | 'figures' 
     </div>
   </div>
   <div v-else-if="variant === 'grid'" class="sk-grid">
-    <div v-for="i in rows" :key="i"><Skeleton width="100%" height="auto" radius="var(--radius-lg)" class="sk-sq" /><Skeleton width="70%" class="sk-gap" /></div>
+    <div v-for="i in rows" :key="i">
+      <Skeleton width="100%" height="auto" radius="var(--radius-lg)" class="sk-sq" /><Skeleton
+        width="70%"
+        class="sk-gap"
+      />
+    </div>
   </div>
   <div v-else-if="variant === 'figures'" class="sk-figs">
     <Skeleton v-for="i in rows" :key="i" height="150px" radius="var(--radius-lg)" />

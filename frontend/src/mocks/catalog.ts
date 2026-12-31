@@ -125,7 +125,10 @@ function slug(value: string): string {
 }
 
 function id(prefix: string, i: number): string {
-  return `${prefix}${String(i).padStart(4, '0')}${slug(ARTIST_NAMES[i % ARTIST_NAMES.length] ?? '')}`.slice(0, 22)
+  return `${prefix}${String(i).padStart(4, '0')}${slug(ARTIST_NAMES[i % ARTIST_NAMES.length] ?? '')}`.slice(
+    0,
+    22,
+  )
 }
 
 export const artists: MockArtist[] = ARTIST_NAMES.map((name, i) => {
@@ -165,7 +168,8 @@ artists.forEach((artist, ai) => {
     albums.push(album)
     const trackCount = 4 + Math.floor(rng() * 4)
     for (let t = 0; t < trackCount; t++) {
-      const trackName = rng() < 0.3 ? pick(rng, WORDS_B) : `${pick(rng, WORDS_A)} ${pick(rng, WORDS_B)}`
+      const trackName =
+        rng() < 0.3 ? pick(rng, WORDS_B) : `${pick(rng, WORDS_A)} ${pick(rng, WORDS_B)}`
       const trackId = `tr${ai}x${al}x${t}${slug(trackName)}`
       tracks.push({
         id: trackId,
@@ -179,7 +183,7 @@ artists.forEach((artist, ai) => {
         duration_ms: Math.round(140_000 + rng() * 170_000),
         explicit: rng() < 0.18,
         artistIndex: ai,
-        weight: 1 / Math.pow(t + 1, 0.9) * (al === 0 ? 1.4 : 1),
+        weight: (1 / Math.pow(t + 1, 0.9)) * (al === 0 ? 1.4 : 1),
       })
     }
   }

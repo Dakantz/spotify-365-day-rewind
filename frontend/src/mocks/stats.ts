@@ -37,6 +37,13 @@ function startOfDay(t: number): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
 }
 
+/** Naive local wall-clock ISO string (no zone), like the backend's TimelinePoint.start. */
+export function naiveLocal(t: number): string {
+  const d = new Date(t)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00`
+}
+
 const minutesOf = (ti: number) => (tracks[ti]?.duration_ms ?? 0) / 60_000
 const round1 = (v: number) => Math.round(v * 10) / 10
 
@@ -109,14 +116,17 @@ export class Stats {
       explicit_share: plays ? explicit / plays : 0,
       avg_track_minutes: plays ? round1(minutes / plays) : 0,
       previous:
-        prev.plays > 0 ? { plays: prev.plays * scale, minutes: round1(prev.minutes * scale) } : null,
+        prev.plays > 0
+          ? { plays: prev.plays * scale, minutes: round1(prev.minutes * scale) }
+          : null,
     }
   }
 
   timeline(r: Range, scale: Scale, factor = 1): Timeline {
     const bucketStart = (t: number): number => {
       const d = new Date(t)
-      if (scale === 'hour') return new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours()).getTime()
+      if (scale === 'hour')
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours()).getTime()
       if (scale === 'day') return startOfDay(t)
       if (scale === 'week') {
         const s = new Date(startOfDay(t))
@@ -129,12 +139,13 @@ export class Stats {
       const d = new Date(t)
       if (scale === 'hour') return t + 3_600_000
       if (scale === 'day') return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime()
-      if (scale === 'week') return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7).getTime()
+      if (scale === 'week')
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7).getTime()
       return new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime()
     }
     const buckets = new Map<number, TimelinePoint>()
     for (let b = bucketStart(r.from); b < r.to; b = next(b)) {
-      buckets.set(b, { start: new Date(b).toISOString(), plays: 0, minutes: 0 })
+      buckets.set(b, { start: naiveLocal(b), plays: 0, minutes: 0 })
     }
     for (const p of this.plays(r)) {
       const pt = buckets.get(bucketStart(p.t))
@@ -239,7 +250,9 @@ export class Stats {
       const row = heatmap[(d.getDay() + 6) % 7]!
       row[d.getHours()] = (row[d.getHours()] ?? 0) + minutesOf(p.ti) * factor
     }
-    const by_hour = Array.from({ length: 24 }, (_, h) => round1(heatmap.reduce((s, row) => s + (row[h] ?? 0), 0)))
+    const by_hour = Array.from({ length: 24 }, (_, h) =>
+      round1(heatmap.reduce((s, row) => s + (row[h] ?? 0), 0)),
+    )
     const by_weekday = heatmap.map((row) => round1(row.reduce((a, b) => a + b, 0)))
     const total = by_hour.reduce((a, b) => a + b, 0)
     const argmax = (xs: number[]) => xs.reduce((best, v, i) => (v > (xs[best] ?? 0) ? i : best), 0)
@@ -344,8 +357,13 @@ export class Stats {
       })
   }
 
-  dayTotals(r: Range): { date: string; plays: number; minutes: number; tracks: Map<number, number> }[] {
-    const map = new Map<string, { date: string; plays: number; minutes: number; tracks: Map<number, number> }>()
+  dayTotals(
+    r: Range,
+  ): { date: string; plays: number; minutes: number; tracks: Map<number, number> }[] {
+    const map = new Map<
+      string,
+      { date: string; plays: number; minutes: number; tracks: Map<number, number> }
+    >()
     for (const p of this.plays(r)) {
       const k = dayKey(p.t)
       const d = map.get(k) ?? { date: k, plays: 0, minutes: 0, tracks: new Map() }
@@ -372,13 +390,16 @@ export class Stats {
       }
     }
     // monthly timeline over at least the last 12 months
-    const tlFrom = Math.min(r.from, new Date(new Date(r.to).getFullYear() - 1, new Date(r.to).getMonth() + 1, 1).getTime())
+    const tlFrom = Math.min(
+      r.from,
+      new Date(new Date(r.to).getFullYear() - 1, new Date(r.to).getMonth() + 1, 1).getTime(),
+    )
     const tl = this.timeline({ from: tlFrom, to: r.to }, 'month')
     const perMonth = new Map(tl.points.map((p) => [p.start, { ...p, plays: 0, minutes: 0 }]))
     for (const p of this.plays({ from: tlFrom, to: r.to })) {
       if (tracks[p.ti]?.artistIndex !== ai) continue
       const d = new Date(p.t)
-      const key = new Date(d.getFullYear(), d.getMonth(), 1).toISOString()
+      const key = naiveLocal(new Date(d.getFullYear(), d.getMonth(), 1).getTime())
       const pt = perMonth.get(key)
       if (pt) {
         pt.plays++

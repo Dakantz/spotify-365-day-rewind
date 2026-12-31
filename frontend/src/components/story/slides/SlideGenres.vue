@@ -11,9 +11,16 @@ const max = computed(() => Math.max(...props.slide.genres.map((g) => g.share), 0
     <p class="s-kicker s-rise">Your sound was mostly</p>
     <h2 class="s-title s-rise genre-top" style="--i: 1">{{ slide.genres[0]?.genre ?? '—' }}</h2>
     <ol class="genres">
-      <li v-for="(g, i) in slide.genres" :key="g.genre" class="genres__row s-rise" :style="{ '--i': i + 2 }">
+      <li
+        v-for="(g, i) in slide.genres"
+        :key="g.genre"
+        class="genres__row s-rise"
+        :style="{ '--i': i + 2 }"
+      >
         <span class="genres__name">{{ g.genre }}</span>
-        <span class="genres__bar"><span :style="{ width: `${(g.share / max) * 100}%`, '--i': i }" /></span>
+        <span class="genres__bar"
+          ><span :style="{ width: `${(g.share / max) * 100}%`, '--i': i }"
+        /></span>
         <span class="genres__pct">{{ formatPercent(g.share) }}</span>
       </li>
     </ol>

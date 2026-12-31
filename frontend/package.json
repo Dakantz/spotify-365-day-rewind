@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite",
     "dev:mock": "VITE_MOCK=1 vite",
-    "build": "vue-tsc --noEmit && vite build",
+    "build": "npm run typecheck && vite build",
     "build:mock": "VITE_MOCK=1 vite build --outDir dist-mock",
     "preview": "vite preview",
     "test": "vitest run",
@@ -17,7 +17,7 @@
     "test:e2e": "npm run build:mock && playwright test --trace off",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write . && eslint . --fix",
-    "typecheck": "vue-tsc --noEmit"
+    "typecheck": "vue-tsc --build --force"
   },
   "dependencies": {
     "@fontsource/figtree": "^6.0.1",

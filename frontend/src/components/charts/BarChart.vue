@@ -41,7 +41,9 @@ const active = ref<number | null>(null)
           :class="{ 'is-hi': i === highlight, 'is-active': i === active }"
           :style="{ height: `${Math.max(v > 0 ? 3 : 0, (v / max) * 100)}%` }"
         />
-        <span v-if="active === i" class="bars__tip" role="presentation">{{ labels[i] }} · {{ format(v) }}</span>
+        <span v-if="active === i" class="bars__tip" role="presentation"
+          >{{ labels[i] }} · {{ format(v) }}</span
+        >
       </div>
     </div>
     <div class="bars__labels" aria-hidden="true">

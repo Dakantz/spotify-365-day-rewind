@@ -16,14 +16,34 @@ export const useTimeline = (p: P<RangeParams & { scale: Scale }>) =>
 
 export type TopKind = 'tracks' | 'artists' | 'albums' | 'genres'
 
-export const useTopTracks = (p: P<ListParams>) =>
-  useQuery({ queryKey: ['top', 'tracks', p], queryFn: () => api.topTracks(toValue(p)), ...base })
-export const useTopArtists = (p: P<ListParams>) =>
-  useQuery({ queryKey: ['top', 'artists', p], queryFn: () => api.topArtists(toValue(p)), ...base })
-export const useTopAlbums = (p: P<ListParams>) =>
-  useQuery({ queryKey: ['top', 'albums', p], queryFn: () => api.topAlbums(toValue(p)), ...base })
-export const useTopGenres = (p: P<ListParams>) =>
-  useQuery({ queryKey: ['top', 'genres', p], queryFn: () => api.topGenres(toValue(p)), ...base })
+export const useTopTracks = (p: P<ListParams>, enabled: P<boolean> = true) =>
+  useQuery({
+    queryKey: ['top', 'tracks', p],
+    queryFn: () => api.topTracks(toValue(p)),
+    enabled: computed(() => toValue(enabled)),
+    ...base,
+  })
+export const useTopArtists = (p: P<ListParams>, enabled: P<boolean> = true) =>
+  useQuery({
+    queryKey: ['top', 'artists', p],
+    queryFn: () => api.topArtists(toValue(p)),
+    enabled: computed(() => toValue(enabled)),
+    ...base,
+  })
+export const useTopAlbums = (p: P<ListParams>, enabled: P<boolean> = true) =>
+  useQuery({
+    queryKey: ['top', 'albums', p],
+    queryFn: () => api.topAlbums(toValue(p)),
+    enabled: computed(() => toValue(enabled)),
+    ...base,
+  })
+export const useTopGenres = (p: P<ListParams>, enabled: P<boolean> = true) =>
+  useQuery({
+    queryKey: ['top', 'genres', p],
+    queryFn: () => api.topGenres(toValue(p)),
+    enabled: computed(() => toValue(enabled)),
+    ...base,
+  })
 
 export const useRecent = (limit = 10) =>
   useQuery({

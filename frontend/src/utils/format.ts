@@ -48,7 +48,10 @@ export function formatPercent(share: number | null | undefined, digits = 0): str
  * Relative change between current and previous, or null when it can't be computed.
  * Returns a fraction, e.g. 0.25 for +25 %.
  */
-export function relativeChange(current: number, previous: number | null | undefined): number | null {
+export function relativeChange(
+  current: number,
+  previous: number | null | undefined,
+): number | null {
   if (previous == null || !Number.isFinite(previous) || previous <= 0) return null
   return (current - previous) / previous
 }

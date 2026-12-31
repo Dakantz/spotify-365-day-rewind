@@ -9,10 +9,18 @@ defineProps<{ slide: OnRepeatSlide }>()
 <template>
   <div class="s-wrap">
     <p class="s-kicker s-rise">On repeat</p>
-    <div class="s-art s-pop repeat-art"><Artwork :src="slide.track.image_url" :alt="`${slide.track.album_name} cover`" eager radius="0" /></div>
+    <div class="s-art s-pop repeat-art">
+      <Artwork
+        :src="slide.track.image_url"
+        :alt="`${slide.track.album_name} cover`"
+        eager
+        radius="0"
+      />
+    </div>
     <h2 class="s-title s-rise" style="--i: 2"><CountUp :value="slide.plays" /> times in one day</h2>
     <p class="s-body s-rise" style="--i: 3">
-      On {{ formatDate(slide.date) }} you could not stop playing “{{ slide.track.name }}” by {{ slide.track.artist_name }}.
+      On {{ formatDate(slide.date) }} you could not stop playing “{{ slide.track.name }}” by
+      {{ slide.track.artist_name }}.
     </p>
   </div>
 </template>

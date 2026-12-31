@@ -6,14 +6,24 @@ import DeltaPill from './DeltaPill.vue'
 import StatFigure from './StatFigure.vue'
 
 const props = defineProps<{ summary: Summary }>()
-const minutesChange = computed(() => relativeChange(props.summary.minutes, props.summary.previous?.minutes))
-const playsChange = computed(() => relativeChange(props.summary.plays, props.summary.previous?.plays))
+const minutesChange = computed(() =>
+  relativeChange(props.summary.minutes, props.summary.previous?.minutes),
+)
+const playsChange = computed(() =>
+  relativeChange(props.summary.plays, props.summary.previous?.plays),
+)
 const hours = computed(() => Math.round(props.summary.minutes / 60))
 </script>
 
 <template>
   <dl class="figures" data-testid="key-figures">
-    <StatFigure class="figures__main" label="Minutes listened" :value="summary.minutes" tone="green" large>
+    <StatFigure
+      class="figures__main"
+      label="Minutes listened"
+      :value="summary.minutes"
+      tone="green"
+      large
+    >
       <template #note>
         <span class="figures__note">
           <DeltaPill :change="minutesChange" />
@@ -24,9 +34,21 @@ const hours = computed(() => Math.round(props.summary.minutes / 60))
     <StatFigure label="Plays" :value="summary.plays">
       <template #note><DeltaPill :change="playsChange" class="figures__delta" /></template>
     </StatFigure>
-    <StatFigure label="Artists" :value="summary.unique_artists" :note="`${formatNumber(summary.new_artists)} new to you`" />
-    <StatFigure label="Active days" :value="summary.active_days" :note="`${formatNumber(summary.avg_minutes_per_active_day)} min per active day`" />
-    <StatFigure label="Tracks" :value="summary.unique_tracks" :note="`${formatNumber(summary.unique_albums)} albums`" />
+    <StatFigure
+      label="Artists"
+      :value="summary.unique_artists"
+      :note="`${formatNumber(summary.new_artists)} new to you`"
+    />
+    <StatFigure
+      label="Active days"
+      :value="summary.active_days"
+      :note="`${formatNumber(summary.avg_minutes_per_active_day)} min per active day`"
+    />
+    <StatFigure
+      label="Tracks"
+      :value="summary.unique_tracks"
+      :note="`${formatNumber(summary.unique_albums)} albums`"
+    />
   </dl>
 </template>
 

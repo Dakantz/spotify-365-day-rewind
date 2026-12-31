@@ -13,7 +13,12 @@ const model = defineModel<T>({ required: true })
 const buttons = ref<HTMLButtonElement[]>([])
 
 function onKey(e: KeyboardEvent, i: number) {
-  const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+  const delta =
+    e.key === 'ArrowRight' || e.key === 'ArrowDown'
+      ? 1
+      : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+        ? -1
+        : 0
   let target = -1
   if (delta) target = (i + delta + props.options.length) % props.options.length
   if (e.key === 'Home') target = 0
@@ -47,6 +52,7 @@ function onKey(e: KeyboardEvent, i: number) {
 
 <style scoped>
 .seg {
+  position: relative;
   display: flex;
   gap: 4px;
   padding: 5px;

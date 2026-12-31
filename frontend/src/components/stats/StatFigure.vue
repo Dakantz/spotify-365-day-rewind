@@ -19,7 +19,9 @@ withDefaults(
   <div class="stat" :class="[`stat--${tone}`, { 'stat--large': large }]">
     <dt class="stat__label">{{ label }}</dt>
     <dd class="stat__value figure"><CountUp :value="value" :format="format" :duration="900" /></dd>
-    <dd v-if="note || $slots.note" class="stat__note"><slot name="note">{{ note }}</slot></dd>
+    <dd v-if="note || $slots.note" class="stat__note">
+      <slot name="note">{{ note }}</slot>
+    </dd>
   </div>
 </template>
 

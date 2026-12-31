@@ -13,7 +13,9 @@ export function summaryLines(s: OutroSlide): [string, string][] {
 }
 
 export function summaryText(title: string, s: OutroSlide): string {
-  return [`${title} · 365 days of rewind`, ...summaryLines(s).map(([k, v]) => `${k}: ${v}`)].join('\n')
+  return [`${title} · 365 days of rewind`, ...summaryLines(s).map(([k, v]) => `${k}: ${v}`)].join(
+    '\n',
+  )
 }
 
 /** Draws a 1080×1350 card and resolves to a PNG data URL. */
@@ -32,7 +34,8 @@ export function renderSummaryImage(title: string, s: OutroSlide): string {
     const base = H - 360 + i * 80
     ctx.beginPath()
     ctx.moveTo(0, base)
-    for (let x = 0; x <= W; x += 20) ctx.lineTo(x, base + Math.sin((x / W) * Math.PI * 2 * (1 + i * 0.5) + i) * 34)
+    for (let x = 0; x <= W; x += 20)
+      ctx.lineTo(x, base + Math.sin((x / W) * Math.PI * 2 * (1 + i * 0.5) + i) * 34)
     ctx.lineTo(W, H)
     ctx.lineTo(0, H)
     ctx.closePath()
@@ -66,7 +69,14 @@ function truncate(ctx: CanvasRenderingContext2D, text: string, max: number): str
   return `${t}…`
 }
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, lh: number) {
+function wrap(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  max: number,
+  lh: number,
+) {
   let line = ''
   for (const word of text.split(' ')) {
     const test = line ? `${line} ${word}` : word

@@ -32,17 +32,37 @@ function save() {
     <p class="s-kicker s-rise">That was</p>
     <h2 class="s-title s-rise" style="--i: 1">{{ title }}</h2>
     <div class="card s-pop" data-testid="summary-card">
-      <Artwork v-if="slide.top_artist" class="card__art" :src="slide.top_artist.image_url" :size="96" radius="18px" eager />
+      <Artwork
+        v-if="slide.top_artist"
+        class="card__art"
+        :src="slide.top_artist.image_url"
+        :size="96"
+        radius="18px"
+        eager
+      />
       <dl class="card__rows">
-        <div v-for="([k, v], i) in rows" :key="k" class="card__row s-rise" :style="{ '--i': i + 2 }">
+        <div
+          v-for="([k, v], i) in rows"
+          :key="k"
+          class="card__row s-rise"
+          :style="{ '--i': i + 2 }"
+        >
           <dt>{{ k }}</dt>
           <dd>{{ v }}</dd>
         </div>
       </dl>
     </div>
     <div class="actions s-rise" style="--i: 8" data-story-control>
-      <BaseButton variant="primary" size="lg" icon="image" @click.stop="save">Save as image</BaseButton>
-      <BaseButton variant="ghost" size="lg" :icon="copied ? 'check' : 'copy'" class="actions__ghost" @click.stop="copy">
+      <BaseButton variant="primary" size="lg" icon="image" @click.stop="save"
+        >Save as image</BaseButton
+      >
+      <BaseButton
+        variant="ghost"
+        size="lg"
+        :icon="copied ? 'check' : 'copy'"
+        class="actions__ghost"
+        @click.stop="copy"
+      >
         {{ copied ? 'Copied' : 'Copy summary' }}
       </BaseButton>
     </div>

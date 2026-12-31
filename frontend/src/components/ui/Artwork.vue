@@ -31,8 +31,22 @@ const style = computed(() => {
       draggable="false"
       @error="failed = true"
     />
-    <svg v-else viewBox="0 0 24 24" class="art__fallback" :aria-label="alt || undefined" :role="alt ? 'img' : undefined" :aria-hidden="alt ? undefined : 'true'">
-      <path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+    <svg
+      v-else
+      viewBox="0 0 24 24"
+      class="art__fallback"
+      :aria-label="alt || undefined"
+      :role="alt ? 'img' : undefined"
+      :aria-hidden="alt ? undefined : 'true'"
+    >
+      <path
+        d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
     </svg>
   </div>
 </template>

@@ -23,7 +23,10 @@ withDefaults(defineProps<{ name: IconName; size?: number; label?: string }>(), {
     :aria-hidden="label ? undefined : 'true'"
     focusable="false"
   >
-    <path :d="ICONS[name]" :fill="name === 'play' || name === 'pause' || name === 'stop' ? 'currentColor' : 'none'" />
+    <path
+      :d="ICONS[name]"
+      :fill="name === 'play' || name === 'pause' || name === 'stop' ? 'currentColor' : 'none'"
+    />
   </svg>
 </template>
 

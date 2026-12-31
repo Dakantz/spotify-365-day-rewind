@@ -26,7 +26,11 @@ export function pick<T>(rng: () => number, items: readonly T[]): T {
 }
 
 /** Weighted choice; weights need not be normalised. */
-export function weightedIndex(rng: () => number, weights: readonly number[], total?: number): number {
+export function weightedIndex(
+  rng: () => number,
+  weights: readonly number[],
+  total?: number,
+): number {
   const sum = total ?? weights.reduce((a, b) => a + b, 0)
   let r = rng() * sum
   for (let i = 0; i < weights.length; i++) {

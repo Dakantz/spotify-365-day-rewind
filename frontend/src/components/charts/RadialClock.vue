@@ -4,11 +4,19 @@ import { computed } from 'vue'
 import { maxOf } from '@/utils/chart'
 import { formatDuration, formatHour } from '@/utils/format'
 
-const props = withDefaults(defineProps<{ values: readonly number[]; peak?: number | null; size?: number; tone?: 'accent' | 'ink' }>(), {
-  peak: null,
-  size: 280,
-  tone: 'accent',
-})
+const props = withDefaults(
+  defineProps<{
+    values: readonly number[]
+    peak?: number | null
+    size?: number
+    tone?: 'accent' | 'ink'
+  }>(),
+  {
+    peak: null,
+    size: 280,
+    tone: 'accent',
+  },
+)
 
 const max = computed(() => maxOf(props.values) || 1)
 const bars = computed(() => {
@@ -30,12 +38,22 @@ const bars = computed(() => {
   })
 })
 const summary = computed(() =>
-  props.peak != null ? `Listening by hour of day, peak at ${formatHour(props.peak)}` : 'Listening by hour of day',
+  props.peak != null
+    ? `Listening by hour of day, peak at ${formatHour(props.peak)}`
+    : 'Listening by hour of day',
 )
 </script>
 
 <template>
-  <svg :width="size" :height="size" viewBox="0 0 200 200" class="clock" :class="`clock--${tone}`" role="img" :aria-label="summary">
+  <svg
+    :width="size"
+    :height="size"
+    viewBox="0 0 200 200"
+    class="clock"
+    :class="`clock--${tone}`"
+    role="img"
+    :aria-label="summary"
+  >
     <circle cx="100" cy="100" r="30" class="clock__face" />
     <line
       v-for="b in bars"
@@ -49,7 +67,17 @@ const summary = computed(() =>
     >
       <title>{{ formatHour(b.h) }} · {{ formatDuration(b.v) }}</title>
     </line>
-    <text v-for="h in [0, 6, 12, 18]" :key="h" :x="100 + 22 * Math.cos(((h / 24) * 360 - 90) * (Math.PI / 180))" :y="100 + 22 * Math.sin(((h / 24) * 360 - 90) * (Math.PI / 180))" dy="0.35em" text-anchor="middle" class="clock__label">{{ h }}</text>
+    <text
+      v-for="h in [0, 6, 12, 18]"
+      :key="h"
+      :x="100 + 22 * Math.cos(((h / 24) * 360 - 90) * (Math.PI / 180))"
+      :y="100 + 22 * Math.sin(((h / 24) * 360 - 90) * (Math.PI / 180))"
+      dy="0.35em"
+      text-anchor="middle"
+      class="clock__label"
+    >
+      {{ h }}
+    </text>
   </svg>
 </template>
 

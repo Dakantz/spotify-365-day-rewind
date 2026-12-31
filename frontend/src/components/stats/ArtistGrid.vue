@@ -15,7 +15,9 @@ withDefaults(defineProps<{ artists: RankedArtist[]; feature?: boolean }>(), { fe
           <Artwork :src="a.artist.image_url" :alt="''" radius="var(--radius-lg)" />
           <span class="agrid__rank" aria-hidden="true">{{ a.rank }}</span>
         </div>
-        <span class="agrid__name"><span class="visually-hidden">Number {{ a.rank }}: </span>{{ a.artist.name }}</span>
+        <span class="agrid__name"
+          ><span class="visually-hidden">Number {{ a.rank }}: </span>{{ a.artist.name }}</span
+        >
         <span class="agrid__meta">{{ formatDuration(a.minutes) }} · {{ a.plays }} plays</span>
       </RouterLink>
     </li>

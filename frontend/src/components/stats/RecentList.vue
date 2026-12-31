@@ -13,7 +13,9 @@ defineProps<{ plays: RecentPlay[] }>()
       <Artwork :src="p.track.image_url" :size="52" radius="12px" />
       <div class="recent__text">
         <span class="recent__name">{{ p.track.name }}</span>
-        <RouterLink :to="`/artist/${p.track.artist_id}`" class="recent__artist">{{ p.track.artist_name }}</RouterLink>
+        <RouterLink :to="`/artist/${p.track.artist_id}`" class="recent__artist">{{
+          p.track.artist_name
+        }}</RouterLink>
       </div>
       <time class="recent__time" :datetime="p.played_at">{{ formatRelative(p.played_at) }}</time>
     </li>

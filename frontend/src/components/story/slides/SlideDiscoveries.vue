@@ -11,7 +11,12 @@ defineProps<{ slide: DiscoveriesSlide }>()
     <p class="s-mega s-rise" style="--i: 1"><CountUp :value="slide.count" /></p>
     <h2 class="s-title s-rise" style="--i: 2">new artists entered your life</h2>
     <ul class="disc">
-      <li v-for="(a, i) in slide.highlight" :key="a.id" class="disc__item s-rise" :style="{ '--i': i + 3 }">
+      <li
+        v-for="(a, i) in slide.highlight"
+        :key="a.id"
+        class="disc__item s-rise"
+        :style="{ '--i': i + 3 }"
+      >
         <Artwork :src="a.image_url" :size="72" round eager />
         <span>{{ a.name }}</span>
       </li>

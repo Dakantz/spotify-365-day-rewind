@@ -15,9 +15,17 @@ withDefaults(defineProps<{ tracks: RankedTrack[]; showArtist?: boolean }>(), { s
       <div class="tlist__text">
         <span class="tlist__name">
           <span class="visually-hidden">Number {{ t.rank }}: </span>{{ t.track.name }}
-          <span v-if="t.track.explicit" class="tlist__explicit" title="Explicit" aria-label="Explicit">E</span>
+          <span
+            v-if="t.track.explicit"
+            class="tlist__explicit"
+            title="Explicit"
+            aria-label="Explicit"
+            >E</span
+          >
         </span>
-        <RouterLink v-if="showArtist" :to="`/artist/${t.track.artist_id}`" class="tlist__artist">{{ t.track.artist_name }}</RouterLink>
+        <RouterLink v-if="showArtist" :to="`/artist/${t.track.artist_id}`" class="tlist__artist">{{
+          t.track.artist_name
+        }}</RouterLink>
         <span v-else class="tlist__artist">{{ t.track.album_name }}</span>
       </div>
       <div class="tlist__nums">

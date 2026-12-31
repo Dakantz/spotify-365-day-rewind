@@ -66,7 +66,9 @@ export function periodRange(
     const from = startOfDay(opts.custom.from)
     // custom "to" is an inclusive calendar day in the UI
     const end = addDays(startOfDay(opts.custom.to), 1)
-    return end > from ? { from, to: end } : { from: startOfDay(opts.custom.to), to: addDays(from, 1) }
+    return end > from
+      ? { from, to: end }
+      : { from: startOfDay(opts.custom.to), to: addDays(from, 1) }
   }
   return { from: addDays(to, -PRESET_DAYS[key]), to }
 }

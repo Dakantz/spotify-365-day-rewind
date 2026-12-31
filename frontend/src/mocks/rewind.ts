@@ -8,7 +8,24 @@ export function buildRewind(stats: Stats, r: Range, title: string): Rewind {
   const summary = stats.summary(r)
   const start = new Date(r.from).toISOString()
   const end = new Date(r.to).toISOString()
-  if (summary.plays === 0) return { title, start, end, slides: [] }
+  if (summary.plays === 0) {
+    return {
+      title,
+      start,
+      end,
+      slides: [
+        { kind: 'intro', title, user_name: me.name },
+        {
+          kind: 'outro',
+          minutes: 0,
+          top_artist: null,
+          top_track: null,
+          top_genre: null,
+          persona: null,
+        },
+      ],
+    }
+  }
 
   slides.push({ kind: 'intro', title, user_name: me.name })
   const len = r.to - r.from
@@ -45,7 +62,13 @@ export function buildRewind(stats: Stats, r: Range, title: string): Rewind {
         break
       }
     }
-    slides.push({ kind: 'top_track', track: tt.track, plays: tt.plays, minutes: tt.minutes, first_played: first })
+    slides.push({
+      kind: 'top_track',
+      track: tt.track,
+      plays: tt.plays,
+      minutes: tt.minutes,
+      first_played: first,
+    })
     slides.push({ kind: 'top_tracks', tracks: topTracks.slice(0, 5) })
   }
 
@@ -54,7 +77,12 @@ export function buildRewind(stats: Stats, r: Range, title: string): Rewind {
 
   const rhythm = stats.rhythm(r, 'UTC')
   if (rhythm.persona && rhythm.peak_hour != null) {
-    slides.push({ kind: 'persona', persona: rhythm.persona, peak_hour: rhythm.peak_hour, by_hour: rhythm.by_hour })
+    slides.push({
+      kind: 'persona',
+      persona: rhythm.persona,
+      peak_hour: rhythm.peak_hour,
+      by_hour: rhythm.by_hour,
+    })
   }
 
   const days = stats.dayTotals(r)
@@ -82,11 +110,16 @@ export function buildRewind(stats: Stats, r: Range, title: string): Rewind {
 
   const disc = stats.discoveries(r, 4)
   if (disc.count > 0) {
-    slides.push({ kind: 'discoveries', count: disc.count, highlight: disc.artists.map((d) => d.artist) })
+    slides.push({
+      kind: 'discoveries',
+      count: disc.count,
+      highlight: disc.artists.map((d) => d.artist),
+    })
   }
 
   const rep = stats.repeats(r, 1)[0]
-  if (rep && rep.plays >= 3) slides.push({ kind: 'on_repeat', track: rep.track, date: rep.date, plays: rep.plays })
+  if (rep && rep.plays >= 3)
+    slides.push({ kind: 'on_repeat', track: rep.track, date: rep.date, plays: rep.plays })
 
   slides.push({
     kind: 'outro',
