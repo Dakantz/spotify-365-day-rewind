@@ -71,14 +71,20 @@ class SpotifyClient:
     ) -> Any:
         refreshed = False
         for attempt in range(self.MAX_RETRIES + 1):
-            async with self._sem:
-                resp = await self.http.request(
-                    method,
-                    self.base_url + path,
-                    params={k: v for k, v in (params or {}).items() if v is not None},
-                    json=json,
-                    headers={"Authorization": f"Bearer {self.token}"},
-                )
+            try:
+                async with self._sem:
+                    resp = await self.http.request(
+                        method,
+                        self.base_url + path,
+                        params={k: v for k, v in (params or {}).items() if v is not None},
+                        json=json,
+                        headers={"Authorization": f"Bearer {self.token}"},
+                    )
+            except httpx.TransportError as e:
+                if attempt < self.MAX_RETRIES and isinstance(e, httpx.TimeoutException):
+                    await asyncio.sleep(0.5 * 2**attempt)
+                    continue
+                raise SpotifyError(503, f"Spotify unreachable: {e!r}") from e
             if resp.status_code == 429 and attempt < self.MAX_RETRIES:
                 delay = float(resp.headers.get("Retry-After", "1")) + 0.5
                 log.info("Spotify rate limit hit, sleeping %.1fs", delay)

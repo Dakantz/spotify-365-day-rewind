@@ -38,6 +38,8 @@ class SpotifyAuth:
                 data=data,
                 headers={"Authorization": f"Basic {basic}"},
             )
+        except httpx.TransportError as e:
+            raise SpotifyError(503, f"Spotify unreachable: {e!r}") from e
         finally:
             if self._http is None:
                 await http.aclose()

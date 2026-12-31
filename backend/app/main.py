@@ -5,13 +5,15 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routers import artists, auth, health, me, playlists, rewind, social, stats
 from app.core.config import get_settings
 from app.core.db import dispose_engine
 from app.core.redis import close_redis
+from app.spotify import SpotifyError
 
 
 @asynccontextmanager
@@ -35,6 +37,27 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.exception_handler(SpotifyError)
+    async def spotify_error(_: Request, exc: SpotifyError) -> JSONResponse:
+        """Upstream Spotify failures are not our 500s: surface them as 502/503 with a clear text."""
+        logging.getLogger("app.spotify").warning("%s", exc)
+        if exc.status in (401, 403):
+            return JSONResponse(
+                {
+                    "detail": "Spotify rejected the request. Try logging in again.",
+                    "code": "spotify_auth",
+                },
+                status_code=502,
+            )
+        return JSONResponse(
+            {
+                "detail": "Spotify could not be reached. Please try again in a moment.",
+                "code": "spotify_unavailable",
+            },
+            status_code=503 if exc.status in (429, 503) or exc.status >= 500 else 502,
+        )
+
     api = "/api"
     app.include_router(health.router, prefix=api, tags=["health"])
     app.include_router(auth.router, prefix=f"{api}/auth", tags=["auth"])
