@@ -1,10 +1,12 @@
 """``/api/me/*`` — the logged-in user's account."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from app.api.deps import CurrentUser, RedisDep, SessionDep, SpotifyDep
 from app.api.params import ArtworkDep
+from app.imports import uploads
 from app.schemas.common import Message
+from app.schemas.imports import ImportStatus
 from app.schemas.stats import NowPlaying
 from app.schemas.user import Me, MeUpdate
 from app.services import accounts
@@ -37,3 +39,43 @@ async def delete_me(redis: RedisDep, user: CurrentUser) -> Message:
 @router.get("/now-playing")
 async def now_playing(spotify: SpotifyDep, catalog: ArtworkDep) -> NowPlaying:
     return await accounts.now_playing(spotify, catalog)
+
+
+# -- full-history import (Spotify privacy data export) -----------------------------------------
+_UPLOAD_BODY = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "multipart/form-data": {
+                "schema": {
+                    "type": "object",
+                    "required": ["files"],
+                    "properties": {
+                        "files": {
+                            "type": "array",
+                            "items": {"type": "string", "format": "binary"},
+                            "description": "The export .zip and/or its streaming history .json files",
+                        }
+                    },
+                }
+            }
+        },
+    }
+}
+
+
+@router.post("/imports", status_code=202, openapi_extra=_UPLOAD_BODY)
+async def create_import(request: Request, redis: RedisDep, user: CurrentUser) -> ImportStatus:
+    """Upload Spotify's "Download your data" export (≤ 300 MB); imported in the background."""
+    files = await uploads.read_files(request)
+    return await uploads.start_import(redis, user, files)
+
+
+@router.get("/imports")
+async def list_imports(redis: RedisDep, user: CurrentUser) -> list[ImportStatus]:
+    return await uploads.list_imports(redis, user)
+
+
+@router.get("/imports/{import_id}")
+async def get_import(import_id: str, redis: RedisDep, user: CurrentUser) -> ImportStatus:
+    return await uploads.get_import(redis, user, import_id)

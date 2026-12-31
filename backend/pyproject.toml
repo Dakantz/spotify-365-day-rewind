@@ -19,6 +19,7 @@ dependencies = [
     "aiosmtplib>=6.0",
     "numpy>=2.6.0",
     "miniaudio>=1.73",
+    "python-multipart>=0.0.37",
 ]
 
 [dependency-groups]

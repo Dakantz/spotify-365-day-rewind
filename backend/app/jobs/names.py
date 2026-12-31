@@ -6,3 +6,4 @@ EXPORT_USER = "export_user"  # (userid) zip export mailed to the user
 DELETE_USER = "delete_user"  # (userid) delete plays/playlists/user, goodbye mail
 REFRESH_PLAYLIST = "refresh_playlist"  # (playlistid)
 ANALYZE_SONG = "analyze_song"  # (songid) audio features from preview (app/audio)
+IMPORT_HISTORY = "import_history"  # (import_id) privacy-export upload -> plays (app/imports)

@@ -54,6 +54,8 @@ def build_functions() -> list[Function]:
         func(tasks.export_user, name=names.EXPORT_USER, timeout=30 * 60),
         func(tasks.delete_user, name=names.DELETE_USER, timeout=30 * 60),
         func(tasks.refresh_playlist, name=names.REFRESH_PLAYLIST, keep_result=0),
+        # lifetime exports can hold tens of thousands of unique tracks to look up
+        func(tasks.import_history, name=names.IMPORT_HISTORY, keep_result=0, timeout=4 * 3600),
     ]
     analyze_song = _audio_task("analyze_song")
     if analyze_song is not None:

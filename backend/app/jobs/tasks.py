@@ -18,6 +18,7 @@ from sqlalchemy import select
 
 from app.core.config import get_settings
 from app.core.db import session_scope
+from app.imports.service import run_import
 from app.jobs import names
 from app.models import Playlist, User
 from app.services import deletion, export, playlists, reports
@@ -115,6 +116,15 @@ async def refresh_tokens(ctx: Ctx) -> int:
             except SpotifyError as e:  # e.g. invalid_grant: the user revoked access
                 log.warning("token refresh for user %s failed: %s", userid, e)
     return ok
+
+
+async def import_history(ctx: Ctx, import_id: str) -> int:
+    """Import an uploaded privacy-data export (see app/imports); returns new plays."""
+    importer = await run_import(_redis(ctx), import_id, _http(ctx))
+    if importer is None:
+        return 0
+    await _queue_analysis(ctx, importer.new_songids)
+    return importer.counts["plays_imported"]
 
 
 # -- playlists -------------------------------------------------------------------------------

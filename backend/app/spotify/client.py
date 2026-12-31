@@ -136,6 +136,11 @@ class SpotifyClient:
     async def album(self, album_id: str) -> dict[str, Any]:
         return await self.get(f"/albums/{id_from_uri(album_id)}")
 
+    async def search_tracks(self, query: str, *, limit: int = 5) -> list[dict[str, Any]]:
+        """``GET /search?type=track`` (development-mode apps may request at most 10)."""
+        data = await self.get("/search", q=query, type="track", limit=limit)
+        return [t for t in ((data or {}).get("tracks") or {}).get("items") or [] if t]
+
     async def tracks(self, ids: list[str]) -> list[dict[str, Any] | None]:
         return await self._gather(self.track, ids)
 
