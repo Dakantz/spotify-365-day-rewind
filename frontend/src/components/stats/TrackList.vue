@@ -2,7 +2,7 @@
 import { RouterLink } from 'vue-router'
 import type { RankedTrack } from '@/api/types'
 import Artwork from '@/components/ui/Artwork.vue'
-import { formatDuration, formatNumber } from '@/utils/format'
+import { formatDuration, formatPlays } from '@/utils/format'
 
 withDefaults(defineProps<{ tracks: RankedTrack[]; showArtist?: boolean }>(), { showArtist: true })
 </script>
@@ -28,9 +28,10 @@ withDefaults(defineProps<{ tracks: RankedTrack[]; showArtist?: boolean }>(), { s
         }}</RouterLink>
         <span v-else class="tlist__artist">{{ t.track.album_name }}</span>
       </div>
+      <!-- lists are ranked by listening time, so time is the primary figure -->
       <div class="tlist__nums">
-        <span class="tlist__plays">{{ formatNumber(t.plays) }} plays</span>
-        <span class="tlist__mins">{{ formatDuration(t.minutes) }}</span>
+        <span class="tlist__mins" data-testid="track-minutes">{{ formatDuration(t.minutes) }}</span>
+        <span class="tlist__plays">{{ formatPlays(t.plays) }}</span>
       </div>
     </li>
   </ol>
@@ -80,7 +81,7 @@ withDefaults(defineProps<{ tracks: RankedTrack[]; showArtist?: boolean }>(), { s
   border-radius: 4px;
   background: var(--text-3);
   color: var(--bg);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   vertical-align: 2px;
 }
@@ -94,6 +95,15 @@ withDefaults(defineProps<{ tracks: RankedTrack[]; showArtist?: boolean }>(), { s
   max-width: 100%;
   min-height: 24px;
 }
+a.tlist__artist {
+  position: relative;
+}
+/* extend the tap target to 44 px without changing the layout */
+a.tlist__artist::after {
+  content: '';
+  position: absolute;
+  inset: -10px 0;
+}
 a.tlist__artist:hover {
   color: var(--text);
   text-decoration: underline;
@@ -103,11 +113,11 @@ a.tlist__artist:hover {
   justify-items: end;
   font-variant-numeric: tabular-nums;
 }
-.tlist__plays {
+.tlist__mins {
   font-weight: 700;
   white-space: nowrap;
 }
-.tlist__mins {
+.tlist__plays {
   color: var(--text-2);
   font-size: 0.9375rem;
   white-space: nowrap;
@@ -120,7 +130,7 @@ a.tlist__artist:hover {
   .tlist__row :deep(.art) {
     width: 48px !important;
   }
-  .tlist__mins {
+  .tlist__plays {
     display: none;
   }
 }

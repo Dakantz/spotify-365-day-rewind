@@ -1,13 +1,13 @@
 /** Shareable summary for the Rewind outro: plain text + a canvas-rendered PNG. */
 import type { OutroSlide } from '@/api/types'
-import { formatNumber } from './format'
+import { capitalize, formatNumber } from './format'
 import { PERSONAS } from './persona'
 
 export function summaryLines(s: OutroSlide): [string, string][] {
   const rows: [string, string][] = [['Minutes listened', formatNumber(s.minutes)]]
   if (s.top_artist) rows.push(['Top artist', s.top_artist.name])
   if (s.top_track) rows.push(['Top song', `${s.top_track.name} — ${s.top_track.artist_name}`])
-  if (s.top_genre) rows.push(['Top genre', s.top_genre])
+  if (s.top_genre) rows.push(['Top genre', capitalize(s.top_genre)])
   if (s.persona) rows.push(['Persona', PERSONAS[s.persona].title])
   return rows
 }

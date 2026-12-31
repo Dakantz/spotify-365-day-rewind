@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Summary } from '@/api/types'
-import { formatNumber, relativeChange } from '@/utils/format'
+import { formatNumber, plural, relativeChange } from '@/utils/format'
 import DeltaPill from './DeltaPill.vue'
 import StatFigure from './StatFigure.vue'
 
@@ -37,7 +37,11 @@ const hours = computed(() => Math.round(props.summary.minutes / 60))
     <StatFigure
       label="Artists"
       :value="summary.unique_artists"
-      :note="`${formatNumber(summary.new_artists)} new to you`"
+      :note="
+        summary.new_artists > 0
+          ? `${formatNumber(summary.new_artists)} new to you`
+          : 'All familiar faces'
+      "
     />
     <StatFigure
       label="Active days"
@@ -47,7 +51,7 @@ const hours = computed(() => Math.round(props.summary.minutes / 60))
     <StatFigure
       label="Tracks"
       :value="summary.unique_tracks"
-      :note="`${formatNumber(summary.unique_albums)} albums`"
+      :note="plural(summary.unique_albums, 'album')"
     />
   </dl>
 </template>

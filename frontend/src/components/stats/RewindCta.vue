@@ -28,7 +28,7 @@ withDefaults(defineProps<{ year?: number }>(), { year: () => new Date().getFullY
           >Play {{ year }}</BaseButton
         >
         <BaseButton to="/rewind/recent" variant="ghost" size="lg" class="cta__ghost"
-          >Last 30 days</BaseButton
+          >Last 4 weeks</BaseButton
         >
       </div>
     </div>

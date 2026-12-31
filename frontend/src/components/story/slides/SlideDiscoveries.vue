@@ -9,7 +9,9 @@ defineProps<{ slide: DiscoveriesSlide }>()
   <div class="s-wrap">
     <p class="s-kicker s-rise">Fresh finds</p>
     <p class="s-mega s-rise" style="--i: 1"><CountUp :value="slide.count" /></p>
-    <h2 class="s-title s-rise" style="--i: 2">new artists entered your life</h2>
+    <h2 class="s-title s-rise" style="--i: 2">
+      {{ slide.count === 1 ? 'new artist entered your life' : 'new artists entered your life' }}
+    </h2>
     <ul class="disc">
       <li
         v-for="(a, i) in slide.highlight"

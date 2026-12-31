@@ -16,32 +16,50 @@ const rows = computed(() =>
 
 <template>
   <figure class="heat">
-    <div class="heat__scroll">
-      <div class="heat__grid" role="grid" aria-label="Minutes by weekday and hour">
-        <div class="heat__row heat__row--head" role="row">
-          <span role="columnheader" class="heat__corner" />
-          <span v-for="h in 24" :key="h" role="columnheader" class="heat__hour">{{
-            (h - 1) % 6 === 0 ? formatHour(h - 1) : ''
-          }}</span>
-        </div>
-        <div v-for="(row, d) in rows" :key="d" class="heat__row" role="row">
-          <span role="rowheader" class="heat__day">{{ WEEKDAYS_SHORT[d] }}</span>
-          <span
-            v-for="(v, h) in row"
-            :key="h"
-            role="gridcell"
-            tabindex="-1"
-            class="heat__cell"
-            :class="[`lvl-${intensityLevel(v, max)}`, { 'is-active': active === `${d}-${h}` }]"
-            :aria-label="`${WEEKDAYS[d]} ${formatHour(h)}: ${formatDuration(v)}`"
-            :title="`${WEEKDAYS[d]} ${formatHour(h)} · ${formatDuration(v)}`"
-            @pointerenter="active = `${d}-${h}`"
-            @pointerleave="active = null"
-          />
-        </div>
-      </div>
+    <div
+      class="heat__scroll"
+      tabindex="0"
+      role="region"
+      aria-label="Minutes by weekday and hour, scrollable"
+    >
+      <table class="heat__grid">
+        <caption class="visually-hidden">
+          Minutes listened by weekday (rows) and hour of day (columns)
+        </caption>
+        <thead>
+          <tr class="heat__row heat__row--head">
+            <td class="heat__corner" />
+            <th v-for="h in 24" :key="h" scope="col" class="heat__hour">
+              <span :class="{ 'visually-hidden': (h - 1) % 6 !== 0 }">{{ formatHour(h - 1) }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(row, d) in rows" :key="d" class="heat__row">
+            <th scope="row" class="heat__day">
+              <span aria-hidden="true">{{ WEEKDAYS_SHORT[d] }}</span><span
+                class="visually-hidden"
+                >{{ WEEKDAYS[d] }}</span
+              >
+            </th>
+            <td
+              v-for="(v, h) in row"
+              :key="h"
+              class="heat__cell"
+              :class="[`lvl-${intensityLevel(v, max)}`, { 'is-active': active === `${d}-${h}` }]"
+              :title="`${WEEKDAYS[d]} ${formatHour(h)} · ${formatDuration(v)}`"
+              @pointerenter="active = `${d}-${h}`"
+              @pointerleave="active = null"
+            >
+              <span class="heat__sq" aria-hidden="true" /><span class="visually-hidden">{{
+                formatDuration(v)
+              }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
-    <figcaption class="heat__legend">
+    <figcaption class="heat__legend" aria-hidden="true">
       <span>Less</span>
       <span v-for="l in 5" :key="l" class="heat__cell heat__cell--legend" :class="`lvl-${l - 1}`" />
       <span>More</span>
@@ -56,15 +74,21 @@ const rows = computed(() =>
   padding-bottom: 4px;
 }
 .heat__grid {
-  display: grid;
-  gap: 3px;
+  width: 100%;
   min-width: 560px;
+  border-collapse: separate;
+  border-spacing: 3px;
+  table-layout: fixed;
 }
-.heat__row {
-  display: grid;
-  grid-template-columns: 44px repeat(24, 1fr);
-  gap: 3px;
-  align-items: center;
+.heat__corner,
+.heat__day {
+  width: 44px;
+}
+.heat__day,
+.heat__hour {
+  padding: 0;
+  font-weight: 400;
+  text-align: left;
 }
 .heat__day,
 .heat__hour {
@@ -75,8 +99,12 @@ const rows = computed(() =>
 .heat__hour {
   overflow: visible;
 }
-.heat__cell {
+.heat__sq {
+  display: block;
   aspect-ratio: 1;
+}
+.heat__cell {
+  padding: 0;
   border-radius: 5px;
   background: var(--seq-0);
 }
@@ -106,6 +134,8 @@ const rows = computed(() =>
   color: var(--text-3);
 }
 .heat__cell--legend {
+  display: inline-block;
   width: 16px;
+  height: 16px;
 }
 </style>

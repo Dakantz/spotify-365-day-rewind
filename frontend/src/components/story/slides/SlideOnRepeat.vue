@@ -17,7 +17,9 @@ defineProps<{ slide: OnRepeatSlide }>()
         radius="0"
       />
     </div>
-    <h2 class="s-title s-rise" style="--i: 2"><CountUp :value="slide.plays" /> times in one day</h2>
+    <h2 class="s-title s-rise" style="--i: 2">
+      <CountUp :value="slide.plays" /> {{ slide.plays === 1 ? 'time' : 'times' }} in one day
+    </h2>
     <p class="s-body s-rise" style="--i: 3">
       On {{ formatDate(slide.date) }} you could not stop playing “{{ slide.track.name }}” by
       {{ slide.track.artist_name }}.
@@ -26,7 +28,7 @@ defineProps<{ slide: OnRepeatSlide }>()
 </template>
 
 <style scoped>
-.repeat-art {
-  width: min(48vw, 220px);
+.story .repeat-art {
+  width: min(48vw, 220px, 30vh);
 }
 </style>

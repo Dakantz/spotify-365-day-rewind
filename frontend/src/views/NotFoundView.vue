@@ -7,7 +7,7 @@ import WaveBackground from '@/components/ui/WaveBackground.vue'
   <section class="nf">
     <WaveBackground
       :seed="404"
-      :coverage="0.45"
+      :coverage="0.3"
       :palette="['#ffe27e', '#ffc533', '#ff8a2a', '#ff5a36']"
     />
     <div class="container nf__inner">
@@ -26,8 +26,9 @@ import WaveBackground from '@/components/ui/WaveBackground.vue'
   overflow: hidden;
   min-height: 78vh;
   display: grid;
-  align-items: center;
-  padding: 120px 0 220px;
+  align-items: start;
+  /* keep the copy clear of the wave band (30% of the section height) */
+  padding: clamp(48px, 8vh, 120px) 0 max(240px, 36vh);
 }
 .nf__inner {
   position: relative;

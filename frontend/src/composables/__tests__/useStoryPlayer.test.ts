@@ -74,10 +74,13 @@ describe('useStoryPlayer', () => {
     scope.stop()
   })
 
-  it('closes on next from the last slide, once', () => {
+  it('stays on the last slide on next and closes only once', () => {
     const { player, onClose, scope } = setup()
     player.goTo(2)
     player.next()
+    expect(player.index.value).toBe(2)
+    expect(onClose).not.toHaveBeenCalled()
+    player.close()
     player.close()
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(player.closed.value).toBe(true)

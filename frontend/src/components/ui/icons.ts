@@ -49,6 +49,9 @@ export const ICONS = {
   mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
   lock: 'M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3',
   rewind: 'M11 19 2 12l9-7zM22 19l-9-7 9-7z',
+  upload: 'M12 16V4M7 9l5-5 5 5M5 20h14',
+  file: 'M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7zM14 3v4h4',
+  alert: 'M12 4 2.5 20h19zM12 10v4.5M12 17.5h.01',
 } as const
 
 export type IconName = keyof typeof ICONS

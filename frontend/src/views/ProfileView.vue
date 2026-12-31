@@ -12,6 +12,9 @@ import Artwork from '@/components/ui/Artwork.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import QueryState from '@/components/ui/QueryState.vue'
 import { useMe } from '@/composables/useMe'
+import { isNotFound } from '@/api/client'
+import NotFoundState from '@/components/ui/NotFoundState.vue'
+import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { formatDuration } from '@/utils/format'
 
 const route = useRoute()
@@ -20,10 +23,21 @@ const { data: me } = useMe()
 const profile = useQuery({ queryKey: ['profile', id], queryFn: () => api.user(id.value) })
 const isMe = computed(() => me.value?.id === id.value)
 const p = computed(() => profile.data.value)
+const notFound = computed(() => isNotFound(profile.error.value))
+useDocumentTitle(() => p.value?.user.name ?? (notFound.value ? 'Profile not found' : null))
 </script>
 
 <template>
-  <div>
+  <NotFoundState
+    v-if="notFound"
+    title="This profile isn't available"
+    text="The person may have made their profile private, or the link is wrong."
+    icon="user"
+  >
+    <BaseButton to="/community" variant="primary" size="lg" icon="users">Find people</BaseButton>
+    <BaseButton to="/" variant="secondary" size="lg" icon="home">Back home</BaseButton>
+  </NotFoundState>
+  <div v-else>
     <QueryState
       :loading="profile.isPending.value"
       :error="profile.error.value"
@@ -35,7 +49,7 @@ const p = computed(() => profile.data.value)
       <template v-if="p">
         <PageHero
           :title="p.user.name"
-          :lead="`${formatDuration(p.minutes_30d)} of music in the last 30 days`"
+          :lead="`${formatDuration(p.minutes_30d)} of music in the last 30 days · profiles always show the last 30 days`"
           :seed="23"
         >
           <template #before
@@ -55,7 +69,7 @@ const p = computed(() => profile.data.value)
           >
         </PageHero>
         <div class="container">
-          <section aria-labelledby="partists">
+          <section class="prof__first" aria-labelledby="partists">
             <h2 id="partists" class="prof__h">Top artists</h2>
             <ArtistGrid :artists="p.top_artists" />
           </section>
@@ -82,6 +96,9 @@ const p = computed(() => profile.data.value)
 }
 .prof__h {
   margin-bottom: 20px;
+}
+.prof__first {
+  margin-top: 8px;
 }
 .prof__split {
   display: grid;

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /** GitHub-style year calendar of daily minutes; scrolls horizontally on narrow screens. */
-import { computed } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import type { CalendarDay } from '@/api/types'
 import { intensityLevel } from '@/utils/chart'
-import { formatDate, formatDuration, toIsoDate, WEEKDAYS_SHORT } from '@/utils/format'
+import { formatDate, formatDuration, shortMonth, toIsoDate, WEEKDAYS_SHORT } from '@/utils/format'
 import { addDays } from '@/utils/period'
 
 const props = defineProps<{ year: number; days: CalendarDay[]; maxMinutes: number }>()
@@ -43,19 +43,45 @@ const weeks = computed<Cell[][]>(() => {
 const months = computed(() =>
   weeks.value.map((w) => {
     const first = w.find((c) => c.inYear && c.date.endsWith('-01'))
-    return first
-      ? new Date(`${first.date}T00:00`).toLocaleDateString('en-GB', { month: 'short' })
-      : ''
+    return first ? shortMonth(Number(first.date.slice(5, 7)) - 1) : ''
   }),
 )
+
+/** Row labels: Mon, Wed, Fri, Sun on their own rows; the others stay blank. */
+const dayLabels = WEEKDAYS_SHORT.map((d, i) => (i % 2 === 0 ? d : ''))
+
+// Open on today when showing the current year (on narrow screens December is far right).
+const scroller = ref<HTMLElement | null>(null)
+function scrollToToday() {
+  const el = scroller.value
+  if (!el || props.year !== new Date().getFullYear()) return
+  const todayCell = el.querySelector<HTMLElement>('[data-today]')
+  if (!todayCell) return
+  const target = todayCell.offsetLeft - el.clientWidth + 48
+  el.scrollLeft = Math.max(0, target)
+}
+onMounted(() => nextTick(scrollToToday))
+watch(
+  () => props.year,
+  () => nextTick(scrollToToday),
+)
+const todayIso = toIsoDate(new Date())
 </script>
 
 <template>
   <figure class="cal">
-    <div class="cal__scroll" tabindex="0" :aria-label="`Listening calendar ${year}, scrollable`">
+    <div
+      ref="scroller"
+      class="cal__scroll"
+      tabindex="0"
+      role="region"
+      :aria-label="`Listening calendar ${year}, scrollable`"
+    >
       <div class="cal__inner">
-        <div class="cal__days" aria-hidden="true">
-          <span v-for="(d, i) in WEEKDAYS_SHORT" :key="d">{{ i % 2 === 0 ? d : '' }}</span>
+        <div class="cal__days" aria-hidden="true" data-testid="cal-days">
+          <!-- spacer for the month row, then one label per weekday row -->
+          <span class="cal__spacer" />
+          <span v-for="(d, i) in dayLabels" :key="i" :data-row="i">{{ d }}</span>
         </div>
         <div class="cal__weeks">
           <div class="cal__months" aria-hidden="true">
@@ -71,6 +97,7 @@ const months = computed(() =>
                   c.inYear && !c.future ? `lvl-${intensityLevel(c.minutes, maxMinutes)}` : 'is-out',
                 ]"
                 :role="c.inYear ? 'listitem' : undefined"
+                :data-today="c.date === todayIso ? '' : undefined"
                 :aria-label="
                   c.inYear ? `${formatDate(c.date)}: ${formatDuration(c.minutes)}` : undefined
                 "
@@ -103,14 +130,18 @@ const months = computed(() =>
 }
 .cal__days {
   display: grid;
-  grid-template-rows: 20px repeat(7, var(--cell));
+  /* the month row has no gap below it in the grid column, so subtract one here */
+  grid-template-rows: calc(20px - var(--gap)) repeat(7, var(--cell));
   row-gap: var(--gap);
   font-size: 0.8125rem;
   line-height: var(--cell);
   color: var(--text-3);
 }
-.cal__days span:first-child {
-  grid-row-start: 2;
+.cal__days span {
+  height: var(--cell);
+}
+.cal__days .cal__spacer {
+  height: calc(20px - var(--gap));
 }
 .cal__months,
 .cal__grid {
@@ -136,8 +167,13 @@ const months = computed(() =>
   border-radius: 3px;
   background: var(--seq-0);
 }
+.cal__cell.lvl-0 {
+  /* visible empty days in both themes */
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
 .cal__cell.is-out {
   background: transparent;
+  box-shadow: none;
 }
 .lvl-1 {
   background: var(--seq-1);
@@ -153,7 +189,8 @@ const months = computed(() =>
 }
 @media (min-width: 1100px) {
   .cal {
-    --cell: 16px;
+    --cell: 17px;
+    --gap: 4px;
   }
 }
 </style>

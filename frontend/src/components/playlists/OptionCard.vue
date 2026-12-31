@@ -50,9 +50,15 @@ defineEmits<{ select: [] }>()
 .opt:hover {
   transform: translateY(-2px);
 }
+/* strong selected state: thick ring with offset, a lift, and the others dimmed */
 .opt.is-selected {
   border-color: var(--text);
+  box-shadow:
+    0 0 0 4px var(--bg),
+    0 0 0 8px var(--text);
+  transform: translateY(-2px) scale(1.02);
 }
+
 .opt:focus-visible {
   border-radius: var(--radius-lg);
 }
@@ -116,8 +122,8 @@ defineEmits<{ select: [] }>()
   color: #2a0718;
 }
 .opt--ink {
-  background: var(--ink);
-  color: #f1f7f2;
+  background: linear-gradient(135deg, #2b6cff 0%, #7b4be0 100%);
+  color: #ffffff;
 }
 .opt--green.is-selected,
 .opt--coral.is-selected,
@@ -127,7 +133,7 @@ defineEmits<{ select: [] }>()
   border-color: var(--ink);
 }
 .opt--ink.is-selected {
-  border-color: var(--accent);
+  border-color: var(--ink);
 }
 .opt--green .opt__check,
 .opt--coral .opt__check,
@@ -138,7 +144,7 @@ defineEmits<{ select: [] }>()
   color: #fff;
 }
 .opt--ink .opt__check {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: #ffffff;
+  color: #2b2a6b;
 }
 </style>

@@ -6,6 +6,11 @@ import {
   formatDuration,
   formatHour,
   formatNumber,
+  formatPlays,
+  formatShortDate,
+  formatMonth,
+  plural,
+  capitalize,
   formatPercent,
   formatRelative,
   formatTrackLength,
@@ -31,8 +36,24 @@ describe('format', () => {
     expect(formatDuration(42.4)).toBe('42 min')
     expect(formatDuration(65)).toBe('1 h 05 min')
     expect(formatDuration(120)).toBe('2 h')
-    expect(formatDuration(1440 * 3 + 240)).toBe('3 d 4 h')
+    expect(formatDuration(1440 * 3 + 240)).toBe('76 h')
+    expect(formatDuration(60 * 1204)).toBe('1,204 h')
     expect(formatDuration(-5)).toBe('0 min')
+  })
+
+  it('pluralises counts', () => {
+    expect(formatPlays(1)).toBe('1 play')
+    expect(formatPlays(0)).toBe('0 plays')
+    expect(formatPlays(1234)).toBe('1,234 plays')
+    expect(plural(1, 'day')).toBe('1 day')
+    expect(plural(2, 'person', 'people')).toBe('2 people')
+    expect(capitalize('post-punk')).toBe('Post-punk')
+  })
+
+  it('uses three-letter months everywhere', () => {
+    expect(formatShortDate('2026-09-04')).toBe('4 Sep')
+    expect(formatShortDate('2026-09-04', { year: true })).toBe('4 Sep 2026')
+    expect(formatMonth('2026-09-01')).toBe('Sep 2026')
   })
 
   it('formats track length as m:ss', () => {

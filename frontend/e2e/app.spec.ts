@@ -73,7 +73,8 @@ test.describe('logged in', () => {
       await nav.getByRole('link', { name: label }).click()
       await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
     }
-    await page.getByRole('link', { name: 'Settings and account' }).click()
+    await page.getByTestId('nav-settings').click()
+    await expect(page.getByTestId('nav-settings')).toHaveAttribute('aria-current', 'page')
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
   })
 
@@ -87,7 +88,7 @@ test.describe('logged in', () => {
     await expect(page.locator('.barlist__row').first()).toBeVisible()
     await tabs.getByRole('radio', { name: 'Tracks' }).click()
     await page.getByTestId('next-page').click()
-    await expect(page.getByText('Page 2')).toBeVisible()
+    await expect(page.getByText('21–40')).toBeVisible()
     await expect(page.locator('.tlist__rank').first()).toHaveText('21')
   })
 

@@ -34,6 +34,34 @@ test.describe('mobile 400px', () => {
       await screenshot(page, 'mobile-rhythm', true)
     })
 
+    test('the Rewind is one tap away from the top bar', async ({ page }) => {
+      await page.goto('/')
+      const btn = page.getByTestId('topbar-rewind-mobile')
+      await expect(btn).toBeInViewport()
+      await btn.tap()
+      await expect(page.getByTestId('story')).toBeVisible()
+    })
+
+    test('a swipe that starts on slide content still closes the story', async ({ page }) => {
+      await page.goto('/rewind/recent')
+      const story = page.getByTestId('story')
+      await expect(story).toHaveAttribute('data-index', '0')
+      const stage = (await page.getByTestId('story-stage').boundingBox())!
+      const x = stage.x + stage.width / 2
+      const y = stage.y + stage.height / 3
+      // real touch events through CDP, starting over the slide text
+      const cdp = await page.context().newCDPSession(page)
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ty: number) =>
+        cdp.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: type === 'touchEnd' ? [] : [{ x, y: ty }],
+        })
+      await touch('touchStart', y)
+      for (let i = 1; i <= 6; i++) await touch('touchMove', y + i * 30)
+      await touch('touchEnd', y + 180)
+      await expect(story).toBeHidden()
+    })
+
     test('story player works with taps and swipe down', async ({ page }) => {
       await page.goto('/rewind/recent')
       const story = page.getByTestId('story')

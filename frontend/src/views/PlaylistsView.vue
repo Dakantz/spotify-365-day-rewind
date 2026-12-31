@@ -8,6 +8,7 @@ import PlaylistWizard from '@/components/playlists/PlaylistWizard.vue'
 import { modeOf, refreshLabel, timespanLabel } from '@/components/playlists/options'
 import ListSkeleton from '@/components/stats/ListSkeleton.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import Icon from '@/components/ui/Icon.vue'
 import QueryState from '@/components/ui/QueryState.vue'
 import { useToastStore } from '@/stores/toast'
@@ -76,8 +77,26 @@ function onCreated(p: PlaylistOut) {
           empty-title="No playlists yet"
           empty-text="Create your first one — it takes about ten seconds."
           empty-icon="playlist"
+          :period-bound="false"
           @retry="list.refetch()"
         >
+          <template #empty>
+            <EmptyState
+              title="No playlists yet"
+              text="Create your first one — it takes about ten seconds."
+              icon="playlist"
+            >
+              <BaseButton
+                v-if="!creating"
+                variant="primary"
+                size="lg"
+                icon="plus"
+                data-testid="empty-new-playlist"
+                @click="creating = true"
+                >New playlist</BaseButton
+              >
+            </EmptyState>
+          </template>
           <template #loading><ListSkeleton :rows="3" /></template>
           <ul class="pl" data-testid="playlist-list">
             <li
@@ -132,7 +151,7 @@ function onCreated(p: PlaylistOut) {
   margin-bottom: var(--section);
 }
 .pl__h {
-  margin-bottom: 20px;
+  margin: 8px 0 20px;
 }
 .pl {
   display: grid;

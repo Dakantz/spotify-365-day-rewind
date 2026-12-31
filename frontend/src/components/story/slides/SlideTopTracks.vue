@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { TopTracksSlide } from '@/api/types'
 import Artwork from '@/components/ui/Artwork.vue'
+import { formatDuration, formatPlays } from '@/utils/format'
 defineProps<{ slide: TopTracksSlide }>()
 </script>
 
@@ -18,7 +19,10 @@ defineProps<{ slide: TopTracksSlide }>()
         <Artwork :src="t.track.image_url" :size="64" radius="16px" eager />
         <span class="s-row__text"
           ><span class="s-row__name">{{ t.track.name }}</span
-          ><span class="s-row__meta">{{ t.track.artist_name }} · {{ t.plays }} plays</span></span
+          ><span class="s-row__meta">{{ t.track.artist_name }}</span
+          ><span class="s-row__meta"
+            ><strong>{{ formatDuration(t.minutes) }}</strong> · {{ formatPlays(t.plays) }}</span
+          ></span
         >
       </li>
     </ol>

@@ -49,8 +49,12 @@ describe('charts with empty or zero data', () => {
 
   it('HourHeatmap renders 7×24 cells at level 0 for zeros and for missing rows', () => {
     const w = mount(HourHeatmap, { props: { data: [] } })
-    const cells = w.findAll('[role=gridcell]')
+    const cells = w.findAll('tbody td.heat__cell')
     expect(cells).toHaveLength(168)
+    // a real table: every column has a (possibly visually hidden) header, no role=grid
+    expect(w.findAll('thead th')).toHaveLength(24)
+    expect(w.findAll('thead th').every((th) => th.text().length > 0)).toBe(true)
+    expect(w.find('[role=grid]').exists()).toBe(false)
     expect(cells.every((c) => c.classes().includes('lvl-0'))).toBe(true)
   })
 
@@ -59,7 +63,7 @@ describe('charts with empty or zero data', () => {
       Array.from({ length: 24 }, (_, h) => (d === 0 && h === 0 ? 100 : 0)),
     )
     const w = mount(HourHeatmap, { props: { data } })
-    expect(w.findAll('.lvl-4[role=gridcell]')).toHaveLength(1)
+    expect(w.findAll('td.lvl-4')).toHaveLength(1)
   })
 
   it('CalendarHeatmap renders a full year with no days', () => {
@@ -68,6 +72,15 @@ describe('charts with empty or zero data', () => {
     expect(w.findAll('.lvl-1, .lvl-2, .lvl-3, .lvl-4')).toHaveLength(0)
     expect(w.text()).toContain('Jan')
     expect(w.text()).toContain('Dec')
+  })
+
+  it('CalendarHeatmap puts Mon/Wed/Fri/Sun labels on rows 1/3/5/7', () => {
+    const w = mount(CalendarHeatmap, { props: { year: 2025, days: [], maxMinutes: 0 } })
+    const labels = w.findAll('[data-testid=cal-days] [data-row]')
+    expect(labels).toHaveLength(7)
+    expect(labels.map((l) => l.text())).toEqual(['Mon', '', 'Wed', '', 'Fri', '', 'Sun'])
+    // first grid item is the month-row spacer, so no label relies on grid-row-start
+    expect(w.find('[data-testid=cal-days] > :first-child').classes()).toContain('cal__spacer')
   })
 
   it('RadialClock draws 24 bars for zero data', () => {

@@ -107,7 +107,7 @@ const summary = computed(() =>
   opacity: 1;
 }
 .clock__label {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   fill: currentColor;
   opacity: 0.7;

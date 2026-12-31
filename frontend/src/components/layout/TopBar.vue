@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
+import { computed } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import AppLogo from '@/components/ui/AppLogo.vue'
 import Artwork from '@/components/ui/Artwork.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -9,6 +10,9 @@ import ThemeToggle from './ThemeToggle.vue'
 import { NAV_ITEMS } from './nav'
 
 const { data: me } = useMe()
+const route = useRoute()
+const onSettings = computed(() => route.name === 'settings' || route.name === 'import')
+const initial = computed(() => me.value?.name.trim().charAt(0).toUpperCase() || '?')
 </script>
 
 <template>
@@ -24,9 +28,30 @@ const { data: me } = useMe()
         <BaseButton to="/rewind" variant="primary" size="sm" icon="story" class="topbar__rewind"
           >Rewind</BaseButton
         >
+        <!-- phones: the Rewind stays one tap away as an icon button -->
+        <BaseButton
+          to="/rewind"
+          variant="primary"
+          size="sm"
+          icon-only
+          icon="story"
+          label="Play your Rewind"
+          class="topbar__rewind-icon"
+          data-testid="topbar-rewind-mobile"
+        />
         <ThemeToggle />
-        <RouterLink to="/settings" class="topbar__me" aria-label="Settings and account">
-          <Artwork :src="me?.image_url" :alt="''" :size="44" round />
+        <RouterLink
+          to="/settings"
+          class="topbar__me"
+          :class="{ 'is-active': onSettings }"
+          :aria-current="onSettings ? 'page' : undefined"
+          title="Settings and account"
+          data-testid="nav-settings"
+        >
+          <Artwork v-if="me?.image_url" :src="me.image_url" :alt="''" :size="36" round />
+          <span v-else class="topbar__initial" aria-hidden="true">{{ initial }}</span>
+          <span class="topbar__me-label">Settings</span>
+          <Icon name="settings" :size="20" class="topbar__gear" />
         </RouterLink>
       </div>
     </div>
@@ -89,11 +114,45 @@ const { data: me } = useMe()
   margin-left: auto;
 }
 .topbar__me {
-  border-radius: 50%;
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 16px 4px 6px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--line-strong);
+  color: var(--text-2);
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background-color var(--dur),
+    border-color var(--dur),
+    color var(--dur);
 }
-.topbar__me:focus-visible {
+.topbar__me:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+.topbar__me.is-active {
+  color: var(--text);
+  background: var(--surface-2);
+  border-color: var(--accent);
+}
+.topbar__initial {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
+  background: var(--lilac);
+  color: #160a2e;
+  font-weight: 800;
+}
+.topbar__gear {
+  display: none;
+}
+.topbar__rewind-icon {
+  display: none !important;
 }
 @media (max-width: 1080px) {
   .topbar__link {
@@ -107,6 +166,21 @@ const { data: me } = useMe()
   .topbar__nav,
   .topbar__rewind {
     display: none;
+  }
+  .topbar__rewind-icon {
+    display: inline-flex !important;
+  }
+  .topbar__me {
+    padding: 4px;
+    gap: 0;
+  }
+  .topbar__me-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
   .topbar__inner {
     min-height: 64px;

@@ -17,6 +17,8 @@ import { artists, me, mePublic, toArtistRef, toTrackRef, tracks, users } from '.
 import { generateHistory } from './history'
 import { createRng, hashString } from '@/utils/random'
 import { buildRewind } from './rewind'
+import { createImport, getImport, ImportHttpError, listImports } from './imports'
+import type { UploadRequest, UploadResponse } from '@/api/client'
 import { Stats, type Range } from './stats'
 
 const DAY = 86_400_000
@@ -285,6 +287,8 @@ const routes: [string, RegExp, Handler][] = [
     () => ({ message: 'Export queued — you will receive an email with a zip file.' }),
   ],
   ['DELETE', /^\/me$/, () => ({ message: 'Account deletion queued.' })],
+  ['GET', /^\/me\/imports$/, () => listImports()],
+  ['GET', /^\/me\/imports\/([^/]+)$/, ({ params }) => getImport(params[0] ?? '')],
   [
     'GET',
     /^\/me\/now-playing$/,
@@ -458,6 +462,9 @@ export function createMockFetch(opts: MockOptions = {}) {
     const isAuthRoute = path.startsWith('/auth/') || path === '/health'
     const auth = new Headers(init.headers).get('Authorization')
     if (!isAuthRoute && !auth) return json({ detail: 'Not authenticated' }, 401)
+    // e2e hook: localStorage "rewind.mock.fail" = "500" simulates a broken API for stats
+    if (failMode() === '500' && /^\/(stats|rewind)\//.test(path))
+      return json({ detail: 'Internal Server Error' }, 500)
 
     for (const [m, re, handler] of routes) {
       if (m !== method) continue
@@ -471,10 +478,46 @@ export function createMockFetch(opts: MockOptions = {}) {
           accepted ? 202 : 200,
         )
       } catch (err) {
-        if (err instanceof HttpError) return json({ detail: err.message }, err.status)
+        if (err instanceof HttpError || err instanceof ImportHttpError)
+          return json({ detail: err.message }, err.status)
         return json({ detail: String(err) }, 500)
       }
     }
     return json({ detail: 'Not Found' }, 404)
+  }
+}
+
+function failMode(): string | null {
+  try {
+    return globalThis.localStorage?.getItem('rewind.mock.fail') ?? null
+  } catch {
+    return null
+  }
+}
+
+/** Upload transport for the mock API: fakes upload progress, then answers like POST /me/imports. */
+export function createMockUploader(opts: { durationMs?: number } = {}) {
+  const duration = opts.durationMs ?? 1200
+  return async (req: UploadRequest): Promise<UploadResponse> => {
+    if (!req.headers.Authorization) return { status: 401, body: '{"detail":"Not authenticated"}' }
+    const files = req.form.getAll('files').filter((f): f is File => f instanceof File)
+    const total = Math.max(
+      1,
+      files.reduce((a, f) => a + f.size, 0),
+    )
+    const steps = 12
+    for (let i = 1; i <= steps; i++) {
+      if (req.signal?.aborted) throw new DOMException('Upload cancelled', 'AbortError')
+      await new Promise((r) => setTimeout(r, duration / steps))
+      req.onProgress?.({ loaded: Math.round((total * i) / steps), total })
+    }
+    try {
+      const status = createImport(files.map((f) => ({ name: f.name, size: f.size })))
+      return { status: 202, body: JSON.stringify(status) }
+    } catch (err) {
+      if (err instanceof ImportHttpError)
+        return { status: err.status, body: JSON.stringify({ detail: err.message }) }
+      throw err
+    }
   }
 }

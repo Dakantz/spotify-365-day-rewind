@@ -3,11 +3,17 @@ import type { RankedAlbum } from '@/api/types'
 import Artwork from '@/components/ui/Artwork.vue'
 import { formatDuration } from '@/utils/format'
 
-defineProps<{ albums: RankedAlbum[] }>()
+withDefaults(defineProps<{ albums: RankedAlbum[]; scroll?: boolean }>(), { scroll: true })
 </script>
 
 <template>
-  <ol class="albums">
+  <!-- horizontal scroller: focusable so keyboard users can scroll it -->
+  <ol
+    class="albums"
+    :class="{ 'albums--scroll': scroll }"
+    :tabindex="scroll ? 0 : undefined"
+    :aria-label="scroll ? 'Top albums, scrollable' : undefined"
+  >
     <li v-for="a in albums" :key="a.album.id" class="albums__item">
       <Artwork :src="a.album.image_url" :alt="''" />
       <span class="albums__name"
@@ -29,6 +35,11 @@ defineProps<{ albums: RankedAlbum[] }>()
   overflow-x: auto;
   padding-bottom: 8px;
   scroll-snap-type: x mandatory;
+}
+/* fade at the right edge hints that there is more to scroll */
+.albums--scroll {
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+  padding-right: 48px;
 }
 .albums__item {
   display: grid;

@@ -139,7 +139,7 @@ const attrs = computed(() => {
 }
 .btn--danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--on-danger);
 }
 .btn--inverse {
   background: var(--ink);

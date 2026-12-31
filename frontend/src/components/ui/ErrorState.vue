@@ -1,24 +1,28 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ApiError } from '@/api/client'
+import { errorMessage, isNotFound } from '@/api/client'
 import BaseButton from './BaseButton.vue'
 import Icon from './Icon.vue'
 
-const props = withDefaults(defineProps<{ error?: unknown; title?: string; compact?: boolean }>(), {
-  error: undefined,
-  title: 'Something went wrong',
-  compact: false,
-})
+const props = withDefaults(
+  defineProps<{
+    error?: unknown
+    title?: string
+    compact?: boolean
+    /** show the Try again button (never shown for 404s: retrying cannot help) */
+    retry?: boolean
+  }>(),
+  {
+    error: undefined,
+    title: 'Something went wrong',
+    compact: false,
+    retry: true,
+  },
+)
 defineEmits<{ retry: [] }>()
 
-const message = computed(() => {
-  const e = props.error
-  if (e instanceof ApiError && e.status === 404) return 'We could not find that.'
-  if (e instanceof ApiError && e.status >= 500)
-    return 'The server had a hiccup. Give it another go.'
-  if (e instanceof TypeError) return 'Could not reach the server. Check your connection.'
-  return e instanceof Error ? e.message : 'Please try again in a moment.'
-})
+const message = computed(() => errorMessage(props.error))
+const canRetry = computed(() => props.retry && !isNotFound(props.error))
 </script>
 
 <template>
@@ -26,9 +30,12 @@ const message = computed(() => {
     <span class="error__icon"><Icon name="info" :size="28" /></span>
     <div class="error__body">
       <h3>{{ title }}</h3>
-      <p class="muted">{{ message }}</p>
+      <p class="muted" data-testid="error-message">{{ message }}</p>
     </div>
-    <BaseButton variant="coral" icon="refresh" @click="$emit('retry')">Try again</BaseButton>
+    <BaseButton v-if="canRetry" variant="coral" icon="refresh" @click="$emit('retry')"
+      >Try again</BaseButton
+    >
+    <slot />
   </div>
 </template>
 
@@ -56,5 +63,12 @@ const message = computed(() => {
   flex: 1 1 220px;
   display: grid;
   gap: 4px;
+}
+.error--compact {
+  padding: 16px 20px;
+}
+.error--compact .error__icon {
+  width: 44px;
+  height: 44px;
 }
 </style>

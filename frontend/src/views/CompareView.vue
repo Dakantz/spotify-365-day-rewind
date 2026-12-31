@@ -13,6 +13,10 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import QueryState from '@/components/ui/QueryState.vue'
 import WaveBackground from '@/components/ui/WaveBackground.vue'
 import { usePeriod } from '@/composables/usePeriod'
+import { isNotFound } from '@/api/client'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import NotFoundState from '@/components/ui/NotFoundState.vue'
+import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { firstName, formatDuration } from '@/utils/format'
 
 const route = useRoute()
@@ -23,6 +27,10 @@ const cmp = useQuery({
   queryFn: () => api.compare(id.value, params.value),
 })
 const c = computed(() => cmp.data.value)
+const notFound = computed(() => isNotFound(cmp.error.value))
+useDocumentTitle(() =>
+  c.value ? `You and ${firstName(c.value.other.name)}` : notFound.value ? 'Not found' : null,
+)
 const sharedMax = computed(() =>
   Math.max(1, ...(c.value?.shared_artists ?? []).flatMap((s) => [s.my_minutes, s.their_minutes])),
 )
@@ -47,7 +55,15 @@ const groups = computed<{ title: string; list: ArtistRef[]; tone: string }[]>(()
 </script>
 
 <template>
-  <div>
+  <NotFoundState
+    v-if="notFound"
+    title="Can't compare with this person"
+    text="Comparisons work with public profiles only. The profile may be private, or the link is wrong."
+    icon="users"
+  >
+    <BaseButton to="/community" variant="primary" size="lg" icon="users">Find people</BaseButton>
+  </NotFoundState>
+  <div v-else>
     <QueryState :loading="cmp.isPending.value" :error="cmp.error.value" @retry="cmp.refetch()">
       <template #loading
         ><div class="container section"><ListSkeleton variant="chart" /></div
@@ -116,7 +132,9 @@ const groups = computed<{ title: string; list: ArtistRef[]; tone: string }[]>(()
                   </RouterLink>
                 </li>
               </ul>
-              <p v-if="!g.list.length" class="muted">Nothing unique here.</p>
+              <p v-if="!g.list.length" class="muted">
+                Every top artist here is shared — you two overlap completely this period.
+              </p>
             </section>
           </div>
 

@@ -16,7 +16,7 @@ import QueryState from '@/components/ui/QueryState.vue'
 import SearchBox from '@/components/ui/SearchBox.vue'
 import { usePeriod } from '@/composables/usePeriod'
 import { useSummary, useTopArtists, useTopTracks } from '@/composables/useStats'
-import { formatDuration, formatNumber } from '@/utils/format'
+import { formatPlays, formatDuration } from '@/utils/format'
 
 const router = useRouter()
 const { params } = usePeriod()
@@ -56,8 +56,9 @@ const searchArtists = (q: string) => api.searchArtists(q)
           <template #loading><ListSkeleton variant="figures" :rows="3" /></template>
           <dl v-if="summary.data.value" class="gfigs">
             <StatFigure
-              label="Minutes, all listeners"
+              label="Listening time, everyone"
               :value="summary.data.value.minutes"
+              :format="formatDuration"
               tone="green"
             />
             <StatFigure label="Plays, all listeners" :value="summary.data.value.plays" />
@@ -88,7 +89,7 @@ const searchArtists = (q: string) => api.searchArtists(q)
           <div class="section-head">
             <h2 id="board-title">Leaderboard</h2>
             <span class="muted">{{
-              artistFilter ? `Listening to ${artistFilter.name}` : 'Total minutes'
+              artistFilter ? `Time with ${artistFilter.name}` : 'Listening time'
             }}</span>
           </div>
           <div class="comm__filter">
@@ -117,7 +118,14 @@ const searchArtists = (q: string) => api.searchArtists(q)
             :loading="board.isPending.value"
             :error="board.error.value"
             :empty="board.data.value?.length === 0"
-            empty-title="No public listeners yet"
+            :empty-title="
+              artistFilter ? `Nobody played ${artistFilter.name}` : 'No public listeners yet'
+            "
+            :empty-text="
+              artistFilter
+                ? 'No public listener played this artist in this period. Try another artist or a longer period.'
+                : 'Leaderboards show people with a public profile. Turn yours on in Settings.'
+            "
             empty-icon="users"
             @retry="board.refetch()"
           >
@@ -133,11 +141,11 @@ const searchArtists = (q: string) => api.searchArtists(q)
                 <Artwork :src="e.user.image_url" :size="48" round />
                 <RouterLink :to="`/u/${e.user.id}`" class="board__name"
                   >{{ e.user.name
-                  }}<span v-if="e.is_me" class="board__you"> (you)</span></RouterLink
+                  }}<span v-if="e.is_me" class="board__you">&nbsp;(you)</span></RouterLink
                 >
                 <span class="board__val"
                   ><strong>{{ formatDuration(e.minutes) }}</strong
-                  ><span class="muted">{{ formatNumber(e.plays) }} plays</span></span
+                  ><span class="muted">{{ formatPlays(e.plays) }}</span></span
                 >
               </li>
             </ol>

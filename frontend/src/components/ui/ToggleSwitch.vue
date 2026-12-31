@@ -49,8 +49,8 @@ const id = `sw-${Math.random().toString(36).slice(2, 8)}`
 .toggle__switch {
   position: relative;
   flex: none;
-  width: 68px;
-  height: 40px;
+  width: 76px;
+  height: 44px;
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--surface-3);
@@ -63,8 +63,8 @@ const id = `sw-${Math.random().toString(36).slice(2, 8)}`
   position: absolute;
   top: 4px;
   left: 4px;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);

@@ -21,11 +21,11 @@ const today = computed(() => toIsoDate(new Date()))
     <div v-if="key === 'custom'" class="period__custom">
       <label>
         <span>From</span>
-        <input v-model="customFrom" type="date" :max="customTo" />
+        <input v-model="customFrom" type="date" lang="en-GB" :max="customTo" />
       </label>
       <label>
         <span>To</span>
-        <input v-model="customTo" type="date" :min="customFrom" :max="today" />
+        <input v-model="customTo" type="date" lang="en-GB" :min="customFrom" :max="today" />
       </label>
     </div>
     <p class="period__desc" aria-live="polite">{{ description }}</p>

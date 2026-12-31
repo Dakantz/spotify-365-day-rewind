@@ -7,16 +7,41 @@ import { renderSummaryImage, summaryLines, summaryText } from '@/utils/shareCard
 
 const props = defineProps<{ slide: OutroSlide; title: string }>()
 const rows = computed(() => summaryLines(props.slide))
-const copied = ref(false)
+const copyState = ref<'idle' | 'copied' | 'failed'>('idle')
+let resetTimer: ReturnType<typeof setTimeout> | undefined
+
+/** execCommand fallback for insecure contexts (self-hosting over http://<lan-ip>). */
+function legacyCopy(text: string): boolean {
+  const area = document.createElement('textarea')
+  area.value = text
+  area.setAttribute('readonly', '')
+  area.style.position = 'fixed'
+  area.style.opacity = '0'
+  document.body.appendChild(area)
+  area.select()
+  let ok = false
+  try {
+    ok = document.execCommand('copy')
+  } catch {
+    ok = false
+  }
+  area.remove()
+  return ok
+}
 
 async function copy() {
+  const text = summaryText(props.title, props.slide)
+  let ok = false
   try {
-    await navigator.clipboard.writeText(summaryText(props.title, props.slide))
-    copied.value = true
-    setTimeout(() => (copied.value = false), 2500)
+    if (!navigator.clipboard) throw new Error('no clipboard')
+    await navigator.clipboard.writeText(text)
+    ok = true
   } catch {
-    copied.value = false
+    ok = legacyCopy(text)
   }
+  copyState.value = ok ? 'copied' : 'failed'
+  clearTimeout(resetTimer)
+  resetTimer = setTimeout(() => (copyState.value = 'idle'), ok ? 2500 : 5000)
 }
 
 function save() {
@@ -29,7 +54,7 @@ function save() {
 
 <template>
   <div class="s-wrap">
-    <p class="s-kicker s-rise">That was</p>
+    <p class="s-kicker s-rise outro__kicker">That was</p>
     <h2 class="s-title s-rise" style="--i: 1">{{ title }}</h2>
     <div class="card s-pop" data-testid="summary-card">
       <Artwork
@@ -57,15 +82,21 @@ function save() {
         >Save as image</BaseButton
       >
       <BaseButton
-        variant="ghost"
+        variant="secondary"
         size="lg"
-        :icon="copied ? 'check' : 'copy'"
-        class="actions__ghost"
+        :icon="copyState === 'copied' ? 'check' : 'copy'"
+        class="actions__copy"
+        data-testid="copy-summary"
         @click.stop="copy"
       >
-        {{ copied ? 'Copied' : 'Copy summary' }}
+        {{ copyState === 'copied' ? 'Copied' : 'Copy summary' }}
       </BaseButton>
     </div>
+    <p class="copy-status" role="status" data-testid="copy-status">
+      <template v-if="copyState === 'failed'"
+        >Your browser blocked copying. Use “Save as image” instead.</template
+      >
+    </p>
   </div>
 </template>
 
@@ -101,13 +132,35 @@ function save() {
   flex-wrap: wrap;
   gap: 12px;
 }
-.actions__ghost {
-  color: inherit;
-  border-color: rgba(241, 247, 242, 0.4);
+/* solid, same colours as the card: readable over every wave */
+.actions__copy {
+  background: #f1f7f2 !important;
+  color: #0b130f !important;
+  border-color: #f1f7f2 !important;
+}
+.copy-status:empty {
+  display: none;
+}
+.copy-status {
+  font-weight: 700;
 }
 @media (max-height: 760px) {
-  .card__art {
+  .card__art,
+  .outro__kicker {
     display: none;
+  }
+  .card {
+    padding: 18px 20px;
+  }
+}
+/* landscape phones: two columns of facts */
+@media (max-height: 520px) and (min-width: 560px) {
+  .card__rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 20px;
+  }
+  .card__row dd {
+    font-size: 1.0625rem;
   }
 }
 </style>

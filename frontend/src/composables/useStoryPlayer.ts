@@ -5,7 +5,7 @@ export interface StoryPlayerOptions {
   count: MaybeRefOrGetter<number>
   /** how long slide `i` stays up, in ms */
   durationFor?: (index: number) => number
-  /** called when the user leaves the story (Esc, swipe down, next on the last slide) */
+  /** called when the user leaves the story (Esc, swipe down, close button) */
   onClose?: () => void
   /** timer resolution in ms */
   tick?: number
@@ -44,11 +44,9 @@ export function useStoryPlayer(opts: StoryPlayerOptions) {
     finished.value = false
   }
 
+  /** Next slide. On the last slide this is a no-op: leaving takes an explicit close. */
   function next(): void {
-    if (isLast.value) {
-      close()
-      return
-    }
+    if (isLast.value) return
     goTo(index.value + 1)
   }
 

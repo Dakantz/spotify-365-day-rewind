@@ -1,19 +1,23 @@
 <script setup lang="ts">
-import { useQuery } from '@tanstack/vue-query'
-import { computed } from 'vue'
+import { keepPreviousData, useQuery } from '@tanstack/vue-query'
+import { computed, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/api/client'
 import StoryPlayer from '@/components/story/StoryPlayer.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import WaveBackground from '@/components/ui/WaveBackground.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import { addDays, localTimeZone, startOfDay } from '@/utils/period'
+
+/** Length of the "recent" rewind; same span as the "4 weeks" period everywhere else. */
+const RECENT_DAYS = 28
 
 const route = useRoute()
 const router = useRouter()
 const tz = localTimeZone()
 
-/** 'recent' (last 30 days) or a year */
+/** 'recent' (last 4 weeks) or a year */
 const period = computed(() => {
   const p = route.params.year
   const v = Array.isArray(p) ? p[0] : p
@@ -32,15 +36,32 @@ const rewind = useQuery({
   queryFn: () => {
     if (period.value === 'recent') {
       const to = addDays(startOfDay(new Date()), 1)
-      return api.rewind({ from: addDays(to, -30).toISOString(), to: to.toISOString(), tz })
+      return api.rewind({
+        from: addDays(to, -RECENT_DAYS).toISOString(),
+        to: to.toISOString(),
+        tz,
+      })
     }
     return api.rewind({ year: Number(period.value), tz })
   },
   staleTime: 5 * 60_000,
+  // keep showing the current story while another year loads
+  placeholderData: keepPreviousData,
+})
+
+/** A rewind with nothing but intro/outro has no plays behind it. */
+const hasPlays = computed(() =>
+  (rewind.data.value?.slides ?? []).some((s) => s.kind !== 'intro' && s.kind !== 'outro'),
+)
+const heading = computed(() =>
+  period.value === 'recent' ? 'Your last 4 weeks' : (rewind.data.value?.title ?? ''),
+)
+watchEffect(() => {
+  document.title = heading.value ? `${heading.value} · Rewind` : 'Your Rewind · Rewind'
 })
 
 const periods = computed(() => [
-  { value: 'recent', label: 'Last 30 days' },
+  { value: 'recent', label: 'Last 4 weeks' },
   ...(years.data.value?.years ?? [Number(period.value) || new Date().getFullYear()]).map((y) => ({
     value: String(y),
     label: String(y),
@@ -58,9 +79,10 @@ function changePeriod(value: string) {
 
 <template>
   <StoryPlayer
-    v-if="rewind.data.value && rewind.data.value.slides.length > 0"
-    :key="period"
+    v-if="rewind.data.value && hasPlays"
+    :key="rewind.data.value.start"
     :rewind="rewind.data.value"
+    :heading="heading"
     :periods="periods"
     :period="period"
     @close="close"
@@ -80,12 +102,36 @@ function changePeriod(value: string) {
         @retry="rewind.refetch()"
       />
       <template v-else>
-        <h1>Nothing to rewind yet</h1>
-        <p class="muted">
-          There are no plays in this period. Your first plays arrive within 5 minutes of logging in.
-        </p>
+        <h1>Nothing to rewind {{ period === 'recent' ? 'yet' : `for ${period}` }}</h1>
+        <EmptyState
+          title="No plays in this period"
+          :text="
+            period === 'recent'
+              ? 'New plays are collected every few minutes. Have older listening history? Import it from your Spotify data export.'
+              : 'Pick another year, or import your older listening history from your Spotify data export.'
+          "
+          icon="story"
+        >
+          <BaseButton to="/import" variant="primary" icon="upload">Import your history</BaseButton>
+        </EmptyState>
+        <label v-if="periods.length > 1" class="rw-state__picker">
+          <span>Choose a period</span>
+          <select
+            :value="period"
+            @change="changePeriod(($event.target as HTMLSelectElement).value)"
+          >
+            <option v-for="p in periods" :key="p.value" :value="p.value">{{ p.label }}</option>
+          </select>
+        </label>
       </template>
-      <BaseButton variant="ghost" size="lg" icon="close" @click="close">Close</BaseButton>
+      <BaseButton
+        variant="secondary"
+        size="lg"
+        icon="close"
+        data-testid="rewind-close"
+        @click="close"
+        >Close</BaseButton
+      >
     </div>
   </div>
 </template>
@@ -109,6 +155,19 @@ function changePeriod(value: string) {
   gap: 18px;
   text-align: center;
   max-width: 560px;
+}
+.rw-state__picker {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+.rw-state__picker select {
+  min-height: var(--tap);
+  padding: 0 16px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-weight: 700;
 }
 .rw-state__spinner {
   width: 56px;

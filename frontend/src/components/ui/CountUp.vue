@@ -18,8 +18,10 @@ const final = computed(() => props.format(props.value))
 </script>
 
 <template>
-  <span class="count" :aria-label="final"
-    ><span aria-hidden="true">{{ text }}</span></span
+  <!-- screen readers get the final value once; the animated digits are decorative -->
+  <span class="count"
+    ><span class="visually-hidden">{{ final }}</span
+    ><span aria-hidden="true" data-testid="count-visible">{{ text }}</span></span
   >
 </template>
 

@@ -58,6 +58,14 @@ defineProps<{ plays: RecentPlay[] }>()
   width: fit-content;
   max-width: 100%;
 }
+.recent__artist {
+  position: relative;
+}
+.recent__artist::after {
+  content: '';
+  position: absolute;
+  inset: -10px 0;
+}
 .recent__artist:hover {
   text-decoration: underline;
 }

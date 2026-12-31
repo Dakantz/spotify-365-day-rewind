@@ -396,6 +396,50 @@ export interface RewindPeriods {
   years: number[]
 }
 
+// ---- full-history import (backend/app/schemas/imports.py) -------------------
+
+export type ImportState = 'queued' | 'resolving' | 'importing' | 'done' | 'failed'
+export type ImportKind = 'extended' | 'basic'
+
+export interface ImportStatus {
+  id: string
+  state: ImportState
+  /** export format that is imported */
+  kind: ImportKind | null
+  /** message for the user when failed */
+  error: string | null
+  created_at: IsoDateTime
+  updated_at: IsoDateTime
+  finished_at: IsoDateTime | null
+  /** history files that are imported */
+  files: string[]
+  /** video/podcast files, basic files next to extended ones */
+  ignored_files: string[]
+  /** streams in those files */
+  entries: number
+  /** streams that count as music plays (>= 30 s), after in-upload dedupe */
+  plays: number
+  skipped_short: number
+  skipped_non_music: number
+  skipped_invalid: number
+  duplicates: number
+  /** naive UTC */
+  first_play: IsoDateTime | null
+  last_play: IsoDateTime | null
+  tracks_total: number
+  tracks_resolved: number
+  tracks_unresolved: number
+  lookups_done: number
+  plays_processed: number
+  /** new rows in plays */
+  plays_imported: number
+  /** already present (synced or imported before) */
+  plays_existing: number
+  plays_unresolved: number
+  /** 0..1 – resolving is the first half, inserting the second */
+  progress: number
+}
+
 // ---- query params ---------------------------------------------------------
 
 export interface RangeParams {

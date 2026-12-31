@@ -9,7 +9,9 @@
   max-width: 620px;
   margin: 0 auto;
   padding: 0 24px;
-  min-height: 100%;
+  /* scaled down by the player when the slide is taller than the stage */
+  transform: scale(var(--fit, 1));
+  transform-origin: top center;
 }
 .story .s-kicker {
   font-size: clamp(1.25rem, 1rem + 1vw, 1.625rem);
@@ -93,13 +95,59 @@
   animation: scale-in 800ms var(--ease-spring) both;
   animation-delay: 160ms;
 }
-.story.is-paused .s-rise,
-.story.is-paused .s-pop {
-  animation-play-state: paused;
+/* Pausing only stops the timer and the progress bar. Entrance animations keep running,
+   otherwise a slide opened while paused would stay frozen at opacity 0. */
+
+/* Short screens (phones, landscape): size by height first, the player scales the rest. */
+.story .s-title {
+  font-size: min(clamp(2.5rem, 1.6rem + 4vw, 4rem), 8.5vh);
+}
+.story .s-mega {
+  font-size: min(clamp(4rem, 2rem + 10vw, 8rem), 15vh);
+}
+.story .s-art {
+  width: min(62vw, 300px, 34vh);
+}
+@media (max-height: 700px) {
+  .story .s-wrap {
+    gap: 12px;
+  }
+  .story .s-kicker {
+    font-size: 1.125rem;
+  }
+  .story .s-body {
+    font-size: 1.0625rem;
+  }
+  .story .s-list {
+    gap: 8px;
+  }
+  .story .s-row {
+    grid-template-columns: 2.2ch 48px minmax(0, 1fr);
+  }
+  .story .s-row .art {
+    width: 48px !important;
+  }
+  .story .s-row.s-row--norank {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+}
+/* rows without a rank column (e.g. the peak-day track chip) */
+.story .s-row--norank {
+  grid-template-columns: 64px minmax(0, 1fr);
 }
 @media (prefers-reduced-motion: reduce) {
   .story .s-rise,
   .story .s-pop {
     animation: none;
+  }
+}
+/* landscape phones: use the width — lists in two columns, wider slide */
+@media (max-height: 520px) and (min-width: 560px) {
+  .story .s-wrap {
+    max-width: 820px;
+  }
+  .story .s-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 28px;
   }
 }

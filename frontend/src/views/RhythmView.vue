@@ -16,6 +16,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import { usePeriod } from '@/composables/usePeriod'
 import { useCalendar, useRhythm, useStreaks } from '@/composables/useStats'
 import {
+  formatDays,
   formatDuration,
   formatHour,
   formatShortDate,
@@ -23,7 +24,7 @@ import {
   WEEKDAYS_SHORT,
 } from '@/utils/format'
 
-const { params, tz } = usePeriod()
+const { params, tz, label, description } = usePeriod()
 const rhythm = useRhythm(params)
 const streaks = useStreaks(tz)
 const years = useQuery({
@@ -43,7 +44,9 @@ const isEmpty = computed(
   () => rhythm.data.value != null && rhythm.data.value.by_hour.every((v) => v === 0),
 )
 const rangeLabel = (r: { start: string; end: string } | null | undefined) =>
-  r ? `${formatShortDate(r.start)} – ${formatShortDate(r.end)}` : 'No streak right now'
+  r
+    ? `${formatShortDate(r.start, { year: true })} – ${formatShortDate(r.end, { year: true })}`
+    : 'No streak right now'
 </script>
 
 <template>
@@ -58,7 +61,12 @@ const rangeLabel = (r: { start: string; end: string } | null | undefined) =>
 
     <div class="container">
       <section aria-labelledby="streaks-title">
-        <h2 id="streaks-title" class="visually-hidden">Streaks</h2>
+        <div class="section-head rhythm__scope">
+          <h2 id="streaks-title" class="rhythm__h2">Streaks</h2>
+          <span class="scope-tag" data-testid="streaks-scope"
+            >All time · not affected by the period</span
+          >
+        </div>
         <QueryState
           :loading="streaks.isPending.value"
           :error="streaks.error.value"
@@ -69,14 +77,14 @@ const rangeLabel = (r: { start: string; end: string } | null | undefined) =>
             <StatFigure
               label="Current streak"
               :value="streaks.data.value?.current?.length ?? 0"
-              :format="(n) => `${Math.round(n)} days`"
+              :format="formatDays"
               tone="coral"
               :note="rangeLabel(streaks.data.value?.current)"
             />
             <StatFigure
               label="Longest streak"
               :value="streaks.data.value?.longest?.length ?? 0"
-              :format="(n) => `${Math.round(n)} days`"
+              :format="formatDays"
               tone="yellow"
               :note="rangeLabel(streaks.data.value?.longest)"
             />
@@ -93,7 +101,13 @@ const rangeLabel = (r: { start: string; end: string } | null | undefined) =>
       >
         <template #loading><ListSkeleton variant="chart" /></template>
         <template v-if="rhythm.data.value">
-          <div class="rhythm__top section">
+          <div class="section-head rhythm__scope section">
+            <h2 class="rhythm__h2">Daily rhythm</h2>
+            <span class="scope-tag scope-tag--period" data-testid="rhythm-scope"
+              >{{ label }} · {{ description }}</span
+            >
+          </div>
+          <div class="rhythm__top">
             <section class="card clock" aria-labelledby="clock-title">
               <h2 id="clock-title">Around the clock</h2>
               <RadialClock
@@ -148,6 +162,7 @@ const rangeLabel = (r: { start: string; end: string } | null | undefined) =>
         <div class="section-head">
           <div>
             <h2 id="cal-title">Listening calendar</h2>
+            <span class="scope-tag">Calendar year · pick it on the right</span>
             <p v-if="calendar.data.value" class="muted">
               {{ formatDuration(calendar.data.value.total_minutes) }} in {{ year }} ·
               {{ calendar.data.value.days.length }} active days
@@ -174,6 +189,27 @@ const rangeLabel = (r: { start: string; end: string } | null | undefined) =>
 </template>
 
 <style scoped>
+.rhythm__scope {
+  margin-bottom: 20px;
+}
+.rhythm__h2 {
+  font-size: var(--fs-h2);
+}
+.scope-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+.scope-tag--period {
+  background: var(--accent);
+  color: var(--on-accent);
+}
 .streaks {
   display: grid;
   gap: var(--gap);

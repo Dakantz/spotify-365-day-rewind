@@ -2,7 +2,7 @@
 import { RouterLink } from 'vue-router'
 import type { RankedArtist } from '@/api/types'
 import Artwork from '@/components/ui/Artwork.vue'
-import { formatDuration } from '@/utils/format'
+import { formatDuration, formatPlays } from '@/utils/format'
 
 withDefaults(defineProps<{ artists: RankedArtist[]; feature?: boolean }>(), { feature: true })
 </script>
@@ -18,7 +18,9 @@ withDefaults(defineProps<{ artists: RankedArtist[]; feature?: boolean }>(), { fe
         <span class="agrid__name"
           ><span class="visually-hidden">Number {{ a.rank }}: </span>{{ a.artist.name }}</span
         >
-        <span class="agrid__meta">{{ formatDuration(a.minutes) }} · {{ a.plays }} plays</span>
+        <span class="agrid__meta"
+          >{{ formatDuration(a.minutes) }} · {{ formatPlays(a.plays) }}</span
+        >
       </RouterLink>
     </li>
   </ol>

@@ -18,16 +18,38 @@ export function formatCompact(value: number | null | undefined): string {
   return compactFmt.format(value)
 }
 
-/** Minutes → "1 h 05 min" / "42 min" / "3 d 4 h". */
+/**
+ * Minutes → "42 min" / "1 h 05 min" / "26 h" / "1,204 h".
+ * Totals above a day are shown in whole hours with a thousands separator, so that the
+ * same unit is used everywhere (no "3 d 4 h" next to "76 h").
+ */
 export function formatDuration(minutes: number | null | undefined): string {
   if (minutes == null || !Number.isFinite(minutes) || minutes <= 0) return '0 min'
   const total = Math.round(minutes)
   if (total < 60) return `${total} min`
-  const days = Math.floor(total / 1440)
-  const hours = Math.floor((total % 1440) / 60)
+  const hours = Math.floor(total / 60)
   const mins = total % 60
-  if (days > 0) return hours > 0 ? `${days} d ${hours} h` : `${days} d`
+  if (hours >= 24) return `${formatNumber(Math.round(total / 60))} h`
   return mins > 0 ? `${hours} h ${String(mins).padStart(2, '0')} min` : `${hours} h`
+}
+
+const pluralRules = new Intl.PluralRules(LOCALE)
+
+/** plural(1, 'play') → "1 play", plural(1234, 'play') → "1,234 plays". */
+export function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
+  const n = Number.isFinite(count) ? Math.round(count) : 0
+  return `${formatNumber(n)} ${pluralRules.select(n) === 'one' ? singular : pluralForm}`
+}
+
+/** 12 → "12 plays", 1 → "1 play" */
+export const formatPlays = (count: number): string => plural(count, 'play')
+
+/** 3 → "3 days", 1 → "1 day" */
+export const formatDays = (count: number): string => plural(count, 'day')
+
+/** "post-punk" → "Post-punk" (genre labels are lower case in the data). */
+export function capitalize(value: string): string {
+  return value ? value.charAt(0).toUpperCase() + value.slice(1) : value
 }
 
 /** Milliseconds → "3:07" */
@@ -92,9 +114,10 @@ export function formatDate(value: string | Date, opts: { year?: boolean } = {}):
   })
 }
 
-/** "14 Mar" */
-export function formatShortDate(value: string | Date): string {
-  return toDate(value).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })
+/** "14 Mar" (optionally "14 Mar 2026") */
+export function formatShortDate(value: string | Date, opts: { year?: boolean } = {}): string {
+  const d = toDate(value)
+  return `${d.getDate()} ${shortMonth(d)}${opts.year ? ` ${d.getFullYear()}` : ''}`
 }
 
 /** "Saturday" */
@@ -102,9 +125,31 @@ export function formatWeekday(value: string | Date): string {
   return toDate(value).toLocaleDateString(LOCALE, { weekday: 'long' })
 }
 
+const SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+]
+
+/** 0..11 → "Jan".."Dec" (en-GB would give "Sept"; keep every month three letters). */
+export function shortMonth(value: string | Date | number): string {
+  const m = typeof value === 'number' ? value : toDate(value).getMonth()
+  return SHORT_MONTHS[((m % 12) + 12) % 12] ?? ''
+}
+
 /** "Mar 2026" */
 export function formatMonth(value: string | Date): string {
-  return toDate(value).toLocaleDateString(LOCALE, { month: 'short', year: 'numeric' })
+  const d = toDate(value)
+  return `${shortMonth(d)} ${d.getFullYear()}`
 }
 
 export const WEEKDAYS = [

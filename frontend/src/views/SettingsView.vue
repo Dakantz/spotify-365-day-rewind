@@ -29,7 +29,10 @@ const client = useQueryClient()
 function setFlag(key: keyof MeUpdate, value: boolean) {
   update.mutate(
     { [key]: value },
-    { onError: () => toast.show('Could not save that setting.', 'error') },
+    {
+      onSuccess: () => toast.show('Saved'),
+      onError: () => toast.show('Could not save that setting.', 'error'),
+    },
   )
 }
 const flag = (key: keyof MeUpdate) =>
@@ -138,6 +141,17 @@ function logout() {
             <h2 id="data-title" class="settings__h">Your data</h2>
             <div class="settings__row">
               <div>
+                <h3>Import your full history</h3>
+                <p class="muted">
+                  Upload Spotify's data export to fill in the years before you joined.
+                </p>
+              </div>
+              <BaseButton to="/import" variant="primary" icon="upload" data-testid="settings-import"
+                >Import history</BaseButton
+              >
+            </div>
+            <div class="settings__row">
+              <div>
                 <h3>Export everything</h3>
                 <p class="muted">We will email you a zip file with every play we stored.</p>
               </div>
@@ -184,6 +198,7 @@ function logout() {
               <span class="visually-hidden">Type your name to confirm</span>
               <input
                 v-model="confirmText"
+                autofocus
                 class="confirm__input"
                 autocomplete="off"
                 data-testid="confirm-name"
@@ -209,10 +224,11 @@ function logout() {
 </template>
 
 <style scoped>
+/* left-aligned with the page title, cards capped at a readable width */
 .settings {
   display: grid;
   gap: var(--gap);
-  max-width: 880px;
+  grid-template-columns: minmax(0, 880px);
   justify-items: stretch;
 }
 .settings > :deep(.btn) {

@@ -103,6 +103,46 @@ describe('StoryPlayer', () => {
     wrapper.unmount()
   })
 
+  it('pausing never freezes entrance animations (slides opened while paused stay visible)', async () => {
+    const css = (await import('../story/story.css?raw')).default
+    expect(css).not.toMatch(/animation-play-state/)
+  })
+
+  it('announces only user navigation and stays on the last slide', async () => {
+    const { wrapper, root } = setup()
+    const live = () => wrapper.get('[data-testid=story-announce]').text()
+    vi.advanceTimersByTime(SLIDE_THEMES.intro.ms)
+    await nextTick()
+    expect(root().attributes('data-index')).toBe('1')
+    expect(live()).toBe('')
+    await wrapper.get('[data-testid=story-next]').trigger('click')
+    expect(live()).toMatch(/^Slide 3 of \d+: Your top artist/)
+    for (let i = 0; i < 20; i++)
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))
+    await nextTick()
+    expect(root().attributes('data-kind')).toBe('outro')
+    expect(wrapper.get('[data-testid=story-next]').attributes('disabled')).toBeDefined()
+    expect(wrapper.emitted('close')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('arrow keys inside the period picker do not change slides', async () => {
+    const { wrapper, root } = setup()
+    await wrapper.setProps({
+      period: '2026',
+      periods: [
+        { value: 'recent', label: 'Last 4 weeks' },
+        { value: '2026', label: '2026' },
+      ],
+    })
+    wrapper
+      .get('select')
+      .element.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+    await nextTick()
+    expect(root().attributes('data-index')).toBe('0')
+    wrapper.unmount()
+  })
+
   it('emits a period change from the picker', async () => {
     const { wrapper } = mountWithApp(StoryPlayer, {
       props: {

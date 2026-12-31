@@ -24,7 +24,14 @@ import {
   useTopTracks,
   type TopKind,
 } from '@/composables/useStats'
-import { formatDate, formatDuration, formatPercent, formatRelative } from '@/utils/format'
+import {
+  capitalize,
+  formatDate,
+  formatDuration,
+  formatPercent,
+  formatPlays,
+  formatRelative,
+} from '@/utils/format'
 
 const PAGE = 20
 const route = useRoute()
@@ -62,7 +69,7 @@ const repeats = useRepeats(computed(() => ({ ...params.value, limit: 6 })))
 const genreItems = computed(() =>
   (genres.data.value ?? []).map((g) => ({
     key: g.genre,
-    label: `${g.rank}. ${g.genre}`,
+    label: `${g.rank}. ${capitalize(g.genre)}`,
     value: g.minutes,
     display: `${formatPercent(g.share)} · ${formatDuration(g.minutes)}`,
   })),
@@ -99,8 +106,12 @@ const genreItems = computed(() =>
           <StatFigure
             label="New artists"
             :value="summary.data.value.new_artists"
-            tone="yellow"
-            note="played for the very first time"
+            :tone="summary.data.value.new_artists > 0 ? 'yellow' : undefined"
+            :note="
+              summary.data.value.new_artists > 0
+                ? 'played for the very first time'
+                : 'no first-time artists in this period'
+            "
           />
         </dl>
       </section>
@@ -126,7 +137,11 @@ const genreItems = computed(() =>
               :rows="8"
               :variant="tab === 'artists' || tab === 'albums' ? 'grid' : 'list'"
           /></template>
-          <TrackList v-if="tab === 'tracks'" :tracks="tracks.data.value ?? []" />
+          <TrackList
+            v-if="tab === 'tracks'"
+            :tracks="tracks.data.value ?? []"
+            class="explore__list"
+          />
           <ArtistGrid
             v-else-if="tab === 'artists'"
             :artists="artists.data.value ?? []"
@@ -135,22 +150,38 @@ const genreItems = computed(() =>
           <AlbumGrid
             v-else-if="tab === 'albums'"
             :albums="albums.data.value ?? []"
+            :scroll="false"
             class="explore__albums"
           />
-          <BarList v-else :items="genreItems" tone="yellow" />
+          <template v-else>
+            <BarList :items="genreItems" tone="yellow" class="explore__list" />
+            <p class="muted explore__note">
+              Share of your listening time. Artists can have several genres, so shares add up to
+              more than 100%.
+            </p>
+          </template>
           <p v-if="rows.length === 0" class="muted explore__end">That is the end of the list.</p>
         </QueryState>
-        <nav class="pager" aria-label="Pages">
-          <BaseButton icon="chevronLeft" :disabled="page === 0" @click="page--"
-            >Previous</BaseButton
+        <nav v-if="page > 0 || rows.length >= PAGE" class="pager" aria-label="Pages">
+          <BaseButton
+            icon="chevronLeft"
+            :disabled="page === 0"
+            class="pager__btn"
+            label="Previous page"
+            @click="page--"
+            ><span class="pager__word">Previous</span></BaseButton
           >
-          <span class="pager__label">Page {{ page + 1 }}</span>
+          <span class="pager__label" aria-live="polite">{{
+            rows.length ? `${page * PAGE + 1}–${page * PAGE + rows.length}` : 'End'
+          }}</span>
           <BaseButton
             icon-right="chevronRight"
             :disabled="rows.length < PAGE"
+            class="pager__btn"
+            label="Next page"
             data-testid="next-page"
             @click="page++"
-            >Next</BaseButton
+            ><span class="pager__word">Next</span></BaseButton
           >
         </nav>
       </section>
@@ -160,7 +191,8 @@ const genreItems = computed(() =>
           <div class="section-head">
             <h2 id="disc-title">Discoveries</h2>
             <span v-if="discoveries.data.value" class="muted"
-              >{{ discoveries.data.value.count }} new artists</span
+              >{{ discoveries.data.value.count }} new
+              {{ discoveries.data.value.count === 1 ? 'artist' : 'artists' }}</span
             >
           </div>
           <QueryState
@@ -183,7 +215,7 @@ const genreItems = computed(() =>
                       >First heard {{ formatRelative(d.first_played) }}</span
                     ></span
                   >
-                  <span class="disc__plays">{{ d.plays }} plays</span>
+                  <span class="disc__plays">{{ formatPlays(d.plays) }}</span>
                 </RouterLink>
               </li>
             </ul>
@@ -232,9 +264,17 @@ const genreItems = computed(() =>
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   margin: 0;
 }
+.explore__list {
+  max-width: 820px;
+}
+.explore__note {
+  margin-top: 16px;
+  max-width: 820px;
+  font-size: 0.9375rem;
+}
 .pager {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
   gap: 16px;
@@ -244,6 +284,15 @@ const genreItems = computed(() =>
   font-weight: 700;
   min-width: 5em;
   text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 520px) {
+  .pager__word {
+    display: none;
+  }
+  .pager__btn {
+    padding: 0 16px;
+  }
 }
 .explore__albums {
   grid-auto-flow: row;

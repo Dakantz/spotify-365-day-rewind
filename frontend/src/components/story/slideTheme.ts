@@ -141,3 +141,36 @@ export function slideImages(slide: Slide | undefined): string[] {
   }
   return urls.filter((u): u is string => !!u)
 }
+
+/** Short label for a slide, used for announcements and the slide's accessible name. */
+export function slideLabel(slide: Slide | undefined): string {
+  if (!slide) return ''
+  switch (slide.kind) {
+    case 'intro':
+      return slide.title
+    case 'minutes':
+      return 'Minutes listened'
+    case 'top_artist':
+      return `Your top artist: ${slide.artist.name}`
+    case 'top_artists':
+      return 'Your top artists'
+    case 'top_track':
+      return `Your top song: ${slide.track.name}`
+    case 'top_tracks':
+      return 'Your top songs'
+    case 'genres':
+      return 'Your genres'
+    case 'persona':
+      return 'Your listening persona'
+    case 'peak_day':
+      return 'Your biggest day'
+    case 'streak':
+      return 'Your longest streak'
+    case 'discoveries':
+      return 'New discoveries'
+    case 'on_repeat':
+      return 'On repeat'
+    case 'outro':
+      return 'Your summary'
+  }
+}

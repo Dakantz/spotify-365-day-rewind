@@ -12,22 +12,65 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import QueryState from '@/components/ui/QueryState.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import WaveBackground from '@/components/ui/WaveBackground.vue'
+import { isNotFound } from '@/api/client'
+import NotFoundState from '@/components/ui/NotFoundState.vue'
+import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { usePeriod } from '@/composables/usePeriod'
 import { useArtistDetail } from '@/composables/useStats'
-import { formatDate, formatMonth, formatPercent } from '@/utils/format'
+import { formatDate, formatDuration, formatPercent, shortMonth } from '@/utils/format'
+import { addDays, localTimeZone, rangeToParams, startOfDay } from '@/utils/period'
 
 const route = useRoute()
 const id = computed(() => String(route.params.id ?? ''))
-const { params, label } = usePeriod()
+const { key, params, label, range, description } = usePeriod()
 const detail = useArtistDetail(id, params)
 const d = computed(() => detail.data.value)
-const months = computed(
-  () => d.value?.timeline.map((p) => formatMonth(p.start).split(' ')[0] ?? '') ?? [],
+const notFound = computed(() => isNotFound(detail.error.value))
+useDocumentTitle(() => d.value?.artist.name ?? (notFound.value ? 'Artist not found' : null))
+
+// The month chart always spans at least the last 12 months (all time when that is longer),
+// with the months of the selected period highlighted. A 4-week period would otherwise be a
+// single full-width bar.
+const tz = localTimeZone()
+const chartParams = computed(() => {
+  if (key.value === 'all') return params.value
+  const today = startOfDay(new Date())
+  const to = addDays(today, 1)
+  // the current month and the 11 before it
+  const from = new Date(today.getFullYear(), today.getMonth() - 11, 1)
+  return { ...rangeToParams({ from: from < range.value.from ? from : range.value.from, to }), tz }
+})
+const chart = useArtistDetail(id, chartParams)
+const chartPoints = computed(() => chart.data.value?.timeline ?? [])
+const monthLabels = computed(() =>
+  chartPoints.value.map((p) => {
+    const m = shortMonth(p.start)
+    return m === 'Jan' ? `${m} ${new Date(p.start).getFullYear() % 100}` : m
+  }),
 )
+const selected = computed(() =>
+  chartPoints.value.map((p) => {
+    const start = new Date(p.start)
+    const end = new Date(start.getFullYear(), start.getMonth() + 1, 1)
+    return start < range.value.to && end > range.value.from
+  }),
+)
+const labelEvery = computed(() => Math.max(1, Math.ceil(chartPoints.value.length / 12)))
 </script>
 
 <template>
-  <div>
+  <NotFoundState
+    v-if="notFound"
+    title="This artist isn't in your history"
+    text="Either the link is wrong, or nobody on this server has played them yet."
+    icon="music"
+  >
+    <BaseButton to="/explore?tab=artists" variant="primary" size="lg" icon="search"
+      >Browse your artists</BaseButton
+    >
+    <BaseButton to="/" variant="secondary" size="lg" icon="home">Back home</BaseButton>
+  </NotFoundState>
+  <div v-else>
     <section class="ahero">
       <WaveBackground
         :seed="21"
@@ -53,7 +96,7 @@ const months = computed(
         </div>
         <div class="ahero__text">
           <p class="ahero__kicker">Artist</p>
-          <h1 class="ahero__name">{{ d?.artist.name ?? ' ' }}</h1>
+          <h1 class="ahero__name">{{ d?.artist.name ?? '\u00a0' }}</h1>
           <ul v-if="d?.artist.genres.length" class="ahero__genres">
             <li v-for="g in d.artist.genres" :key="g">{{ g }}</li>
           </ul>
@@ -79,10 +122,11 @@ const months = computed(
         <template v-if="d">
           <dl class="afigs section">
             <StatFigure
-              label="Your minutes"
+              label="Your listening time"
               :value="d.minutes"
+              :format="formatDuration"
               tone="green"
-              :note="`${formatPercent(d.share)} of your listening · ${label.toLowerCase()}`"
+              :note="`${formatPercent(d.share)} of your listening · ${label} (${description})`"
             />
             <StatFigure
               label="Plays"
@@ -107,10 +151,19 @@ const months = computed(
           </dl>
 
           <section class="section card" aria-labelledby="months-title">
-            <h2 id="months-title" class="artist__h">Month by month</h2>
+            <div class="section-head">
+              <h2 id="months-title">Month by month</h2>
+              <span class="muted" data-testid="artist-chart-scope">{{
+                key === 'all' ? 'All time' : 'Last 12 months · selected period highlighted'
+              }}</span>
+            </div>
             <BarChart
-              :values="d.timeline.map((p) => p.minutes)"
-              :labels="months"
+              v-if="chartPoints.length"
+              :values="chartPoints.map((p) => p.minutes)"
+              :labels="monthLabels"
+              :label-every="labelEvery"
+              :marked="selected"
+              :show-peak="false"
               label="Minutes per month with this artist"
               :height="180"
             />

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMutation } from '@tanstack/vue-query'
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import type {
   PlaylistOut,
@@ -22,6 +22,17 @@ import { MODE_OPTIONS, REFRESH_OPTIONS, TIMESPAN_OPTIONS, type WizardMode } from
 const emit = defineEmits<{ created: [playlist: PlaylistOut]; cancel: [] }>()
 
 const step = ref<1 | 2 | 3>(1)
+const stepHeading = ref<HTMLElement | null>(null)
+
+// Each step replaces the button that was pressed: move focus (and the viewport) to the
+// new step's heading so keyboard and screen-reader users land where the content is.
+watch(step, async () => {
+  await nextTick()
+  const h = stepHeading.value
+  if (!h) return
+  h.focus({ preventScroll: true })
+  h.scrollIntoView({ block: 'start', behavior: 'smooth' })
+})
 const form = reactive({
   mode: 'top' as WizardMode,
   name: '',
@@ -96,7 +107,7 @@ const searchUsers = (q: string) => api.searchUsers(q)
     </ol>
 
     <section v-if="step === 1" aria-labelledby="w1">
-      <h3 id="w1" class="wiz__h">What kind of playlist?</h3>
+      <h3 id="w1" ref="stepHeading" class="wiz__h" tabindex="-1">What kind of playlist?</h3>
       <div class="wiz__modes" role="radiogroup" aria-labelledby="w1">
         <OptionCard
           v-for="m in MODE_OPTIONS"
@@ -123,7 +134,9 @@ const searchUsers = (q: string) => api.searchUsers(q)
     </section>
 
     <section v-else-if="step === 2" aria-labelledby="w2" class="wiz__form">
-      <h3 id="w2" class="wiz__h">Fine-tune your {{ mode.title.toLowerCase() }} playlist</h3>
+      <h3 id="w2" ref="stepHeading" class="wiz__h" tabindex="-1">
+        Fine-tune your {{ mode.title.toLowerCase() }} playlist
+      </h3>
 
       <div v-if="form.mode === 'blend'" class="wiz__field">
         <span class="wiz__label">Blend with</span>
@@ -202,7 +215,7 @@ const searchUsers = (q: string) => api.searchUsers(q)
     </section>
 
     <section v-else aria-labelledby="w3">
-      <h3 id="w3" class="wiz__h">{{ params.name }}</h3>
+      <h3 id="w3" ref="stepHeading" class="wiz__h" tabindex="-1">{{ params.name }}</h3>
       <ErrorState
         v-if="preview.error.value"
         :error="preview.error.value"
@@ -231,12 +244,16 @@ const searchUsers = (q: string) => api.searchUsers(q)
           No tracks match yet — try a longer time span.
         </p>
       </template>
+      <!-- no inline retry: the primary "Create playlist" button below does exactly that -->
       <ErrorState
         v-if="create.error.value"
         :error="create.error.value"
+        :retry="false"
+        compact
         title="Could not create the playlist"
-        @retry="create.mutate(params)"
-      />
+      >
+        <p class="wiz__kept">Your playlist settings are kept — press “Create playlist” to retry.</p>
+      </ErrorState>
       <div class="wiz__actions">
         <BaseButton variant="ghost" icon="chevronLeft" @click="step = 2">Back</BaseButton>
         <BaseButton
@@ -291,11 +308,32 @@ const searchUsers = (q: string) => api.searchUsers(q)
 .wiz__h {
   font-size: var(--fs-h2);
   margin-bottom: 20px;
+  scroll-margin-top: 96px;
+}
+.wiz__h:focus {
+  outline: none;
+}
+.wiz__h:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.wiz__kept {
+  flex-basis: 100%;
+  font-weight: 600;
 }
 .wiz__modes {
   display: grid;
   gap: var(--gap);
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+}
+/* once a style is picked, the others step back */
+.wiz__modes:has(.is-selected) :deep(.opt:not(.is-selected)) {
+  opacity: 0.62;
+  filter: saturate(0.6);
+}
+.wiz__modes:has(.is-selected) :deep(.opt:not(.is-selected):hover) {
+  opacity: 0.9;
 }
 .wiz__form {
   display: grid;

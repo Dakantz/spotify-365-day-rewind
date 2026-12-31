@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { tokenStorage } from '@/api/token'
+import { rememberOpener, restoreOpener } from './focusReturn'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -28,7 +29,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/rewind/:year?',
     name: 'rewind',
     component: () => import('@/views/RewindView.vue'),
-    meta: { layout: 'bare', title: 'Rewind' },
+    meta: { layout: 'bare', title: 'Your Rewind' },
   },
   {
     path: '/rhythm',
@@ -79,6 +80,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: 'Settings' },
   },
   {
+    path: '/import',
+    name: 'import',
+    component: () => import('@/views/ImportView.vue'),
+    meta: { title: 'Import your history' },
+  },
+  {
     path: '/about',
     name: 'about',
     component: () => import('@/views/AboutView.vue'),
@@ -102,12 +109,16 @@ export const router = createRouter({
   },
 })
 
-router.beforeEach((to) => {
+router.beforeEach((to, from) => {
   if (!to.meta.public && !tokenStorage.get()) {
     return { name: 'home', query: to.fullPath !== '/' ? { next: to.fullPath } : {} }
   }
+  // opening a full-screen story: remember what opened it, to focus it again on close
+  if (to.name === 'rewind' && from.name && from.name !== 'rewind') rememberOpener(from.fullPath)
 })
 
-router.afterEach((to) => {
+router.afterEach((to, from, failure) => {
+  if (failure) return
   document.title = to.meta.title ? `${to.meta.title} · Rewind` : '365 days of rewind'
+  if (from.name === 'rewind' && to.name !== 'rewind') void restoreOpener(to.fullPath)
 })

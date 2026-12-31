@@ -25,14 +25,15 @@ import {
   useTopGenres,
   useTopTracks,
 } from '@/composables/useStats'
-import { firstName, formatDuration, formatPercent } from '@/utils/format'
+import { capitalize, firstName, formatDate, formatDuration, formatPercent } from '@/utils/format'
 
 const { data: me } = useMe()
 const { params, scale, label } = usePeriod()
 
 const summary = useSummary(params)
 const timeline = useTimeline(computed(() => ({ ...params.value, scale: scale.value })))
-const artists = useTopArtists(computed(() => ({ ...params.value, limit: 7 })))
+// 1 featured + 8 small fills the 6-column feature grid without holes
+const artists = useTopArtists(computed(() => ({ ...params.value, limit: 9 })))
 const tracks = useTopTracks(computed(() => ({ ...params.value, limit: 10 })))
 const albums = useTopAlbums(computed(() => ({ ...params.value, limit: 10 })))
 const genres = useTopGenres(computed(() => ({ ...params.value, limit: 6 })))
@@ -47,12 +48,23 @@ const greeting = computed(() => {
 const genreItems = computed(() =>
   (genres.data.value ?? []).map((g) => ({
     key: g.genre,
-    label: g.genre,
+    label: capitalize(g.genre),
     value: g.minutes,
     display: `${formatPercent(g.share)} · ${formatDuration(g.minutes)}`,
   })),
 )
 const isEmpty = computed(() => summary.data.value?.plays === 0)
+const timelineEmpty = computed(
+  () => !!timeline.data.value && timeline.data.value.points.every((p) => p.minutes === 0),
+)
+/** brand-new account (or nothing synced yet): lead with the import instead of empty cards */
+const newAccount = computed(() => me.value?.total_plays === 0)
+const year = new Date().getFullYear()
+const emptyText = computed(() =>
+  me.value?.first_play
+    ? `Your history starts on ${formatDate(me.value.first_play)}. Pick a period after that, or import older plays.`
+    : undefined,
+)
 </script>
 
 <template>
@@ -60,18 +72,44 @@ const isEmpty = computed(() => summary.data.value?.plays === 0)
     <PageHero :title="greeting" lead="Here is what your listening looks like." :seed="5">
       <div class="dash__hero-extra">
         <NowPlayingStrip class="dash__np" />
+        <div class="dash__hero-actions">
+          <BaseButton
+            v-if="!newAccount"
+            :to="`/rewind/${year}`"
+            variant="primary"
+            size="lg"
+            icon="play"
+            data-testid="hero-rewind"
+            >Play your {{ year }} Rewind</BaseButton
+          >
+        </div>
         <PeriodSwitcher />
       </div>
     </PageHero>
 
     <div class="container">
-      <section aria-labelledby="figures-title">
+      <section v-if="newAccount" class="onboard" aria-labelledby="onboard-title">
+        <h2 id="onboard-title">Welcome! Your stats start here</h2>
+        <p>
+          New plays arrive within 5 minutes of listening. Want years of history right away? Import
+          your Spotify data export and every stat fills in.
+        </p>
+        <BaseButton
+          to="/import"
+          variant="inverse"
+          size="lg"
+          icon="upload"
+          data-testid="onboard-import"
+          >Import your full history</BaseButton
+        >
+      </section>
+      <section v-if="!newAccount" aria-labelledby="figures-title">
         <h2 id="figures-title" class="visually-hidden">Key figures</h2>
         <QueryState
           :loading="summary.isPending.value"
           :error="summary.error.value"
           :empty="isEmpty"
-          empty-title="No plays in this period"
+          :empty-text="emptyText"
           @retry="summary.refetch()"
         >
           <template #loading><ListSkeleton variant="figures" :rows="4" /></template>
@@ -79,7 +117,7 @@ const isEmpty = computed(() => summary.data.value?.plays === 0)
         </QueryState>
       </section>
 
-      <section class="section card" aria-labelledby="timeline-title">
+      <section v-if="!isEmpty" class="section card" aria-labelledby="timeline-title">
         <div class="section-head">
           <h2 id="timeline-title">Minutes over time</h2>
           <span class="muted">{{ label }}</span>
@@ -87,6 +125,7 @@ const isEmpty = computed(() => summary.data.value?.plays === 0)
         <QueryState
           :loading="timeline.isPending.value"
           :error="timeline.error.value"
+          :empty="timelineEmpty"
           @retry="timeline.refetch()"
         >
           <template #loading><ListSkeleton variant="chart" /></template>
@@ -98,7 +137,7 @@ const isEmpty = computed(() => summary.data.value?.plays === 0)
         </QueryState>
       </section>
 
-      <section class="section" aria-labelledby="artists-title">
+      <section v-if="!isEmpty" class="section" aria-labelledby="artists-title">
         <div class="section-head">
           <h2 id="artists-title">Top artists</h2>
           <BaseButton to="/explore?tab=artists" variant="ghost" size="sm" icon-right="arrowRight"
@@ -117,7 +156,7 @@ const isEmpty = computed(() => summary.data.value?.plays === 0)
       </section>
 
       <div class="dash__split section">
-        <section aria-labelledby="tracks-title">
+        <section v-if="!isEmpty" aria-labelledby="tracks-title">
           <div class="section-head">
             <h2 id="tracks-title">Top tracks</h2>
             <BaseButton to="/explore?tab=tracks" variant="ghost" size="sm" icon-right="arrowRight"
@@ -135,7 +174,7 @@ const isEmpty = computed(() => summary.data.value?.plays === 0)
           </QueryState>
         </section>
         <div class="dash__side">
-          <section class="card" aria-labelledby="genres-title">
+          <section v-if="!isEmpty" class="card" aria-labelledby="genres-title">
             <h2 id="genres-title" class="dash__h">Genres</h2>
             <QueryState
               :loading="genres.isPending.value"
@@ -153,6 +192,8 @@ const isEmpty = computed(() => summary.data.value?.plays === 0)
               :loading="recent.isPending.value"
               :error="recent.error.value"
               :empty="recent.data.value?.length === 0"
+              :period-bound="false"
+              empty-title="No plays yet"
               @retry="recent.refetch()"
             >
               <template #loading><ListSkeleton :rows="4" /></template>
@@ -162,7 +203,7 @@ const isEmpty = computed(() => summary.data.value?.plays === 0)
         </div>
       </div>
 
-      <section class="section" aria-labelledby="albums-title">
+      <section v-if="!isEmpty" class="section" aria-labelledby="albums-title">
         <div class="section-head"><h2 id="albums-title">Top albums</h2></div>
         <QueryState
           :loading="albums.isPending.value"
@@ -187,6 +228,23 @@ const isEmpty = computed(() => summary.data.value?.plays === 0)
 }
 .dash__np {
   max-width: 520px;
+}
+.dash__hero-actions:empty {
+  display: none;
+}
+.onboard {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-bottom: var(--section);
+  padding: clamp(24px, 4vw, 40px);
+  border-radius: var(--radius-lg);
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+.onboard p {
+  max-width: 60ch;
+  font-weight: 600;
 }
 .dash__split {
   display: grid;
