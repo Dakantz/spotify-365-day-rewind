@@ -1,0 +1,74 @@
+version: "3.4"
+services:
+
+  backend:
+    build: { context: ../../backend, target: api }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/365-rewind
+      REDIS_URL: redis://127.0.0.5:6379/0
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+
+    labels:
+      # Traefik configuration, Hostname needs to be changed
+      - traefik.http.routers.356-api-http.rule=Host(`api-365-days-of-rewind.hafen.dakantz.at`)
+      - traefik.http.routers.356-api-http.entrypoints=http
+      - traefik.http.services.356-api.loadbalancer.server.port=8000
+    networks:
+      - internal
+      - web
+  worker:
+    build: { context:  ../../backend, target: worker }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/365-rewind
+      REDIS_URL: redis://redis:6379/0
+    depends_on: [backend, db, redis]
+    networks:
+      - internal
+
+  web:
+    build: ../../frontend
+    depends_on: [backend]
+    labels:
+      # Traefik configuration, Hostname needs to be changed
+      - traefik.http.routers.356-fe-http.rule=Host(`365-days-of-rewind.hafen.dakantz.at`)
+      - traefik.http.routers.356-fe-http.entrypoints=http
+      - traefik.http.services.356-fe.loadbalancer.server.port=80
+    networks:
+      - internal
+      - web
+  redis:
+    restart: unless-stopped
+    image: redis:8-alpine
+    volumes:
+      - redis:/data
+    networks:
+      - internal
+  db:
+    restart: unless-stopped
+    image: postgres:17-alpine
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgress
+      - POSTGRES_DB=postgres
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+      - ./backups:/backups
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+volumes: 
+  pgadmin-data: {}
+  redis: {}
+
+networks:
+  web:
+    external: true
+  internal:
+    external: false
