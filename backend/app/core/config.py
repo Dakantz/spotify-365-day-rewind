@@ -54,6 +54,11 @@ class Settings(BaseSettings):
     sync_interval_minutes: int = 5
     export_dir: str = "/tmp/rewind-exports"
 
+    # Audio features estimated from 30 s previews (app/audio). Disable to skip all analysis.
+    audio_analysis_enabled: bool = True
+    audio_analysis_batch: int = 200  # songs per backlog run (cron at :07 and :37)
+    audio_analysis_processes: int = 2  # CPU worker processes for decoding/feature extraction
+
     @property
     def async_database_url(self) -> str:
         url = self.database_url

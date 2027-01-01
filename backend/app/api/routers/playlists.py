@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.api.deps import CatalogDep, CurrentUser, HttpDep, SessionDep, SpotifyDep
 from app.core.redis import get_redis
 from app.jobs import names
+from app.jobs.enqueue import queue_audio_analysis
 from app.models import Playlist
 from app.schemas.common import Message, TrackRef
 from app.schemas.playlist import PlaylistOut, PlaylistParams
@@ -47,13 +48,20 @@ async def list_playlists(session: SessionDep, user: CurrentUser) -> list[Playlis
 
 
 @router.post("/preview", response_model=list[TrackRef])
-async def preview_playlist(params: PlaylistParams, service: ServiceDep) -> list[TrackRef]:
-    return await service.preview(params)
+async def preview_playlist(
+    params: PlaylistParams, service: ServiceDep, queue: QueueDep
+) -> list[TrackRef]:
+    tracks = await service.preview(params)
+    await queue_audio_analysis(queue, service.missing_features)
+    return tracks
 
 
 @router.post("", response_model=PlaylistOut)
-async def create_playlist(params: PlaylistParams, service: ServiceDep) -> PlaylistOut:
+async def create_playlist(
+    params: PlaylistParams, service: ServiceDep, queue: QueueDep
+) -> PlaylistOut:
     row = await service.create(params)
+    await queue_audio_analysis(queue, service.missing_features)
     out = playlist_out(row)
     assert out is not None
     return out
