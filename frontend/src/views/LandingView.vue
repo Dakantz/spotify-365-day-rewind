@@ -61,7 +61,7 @@ const features: { icon: IconName; title: string; text: string; tone: string }[] 
         <p class="poster__kicker">365 days of rewind</p>
         <h1 class="poster__title">Every play, every day. Rewind whenever you like.</h1>
         <p class="poster__lead">
-          A self-hosted diary of your listening. Log in once and Rewind keeps track of everything
+          A rewind every day. Log in once and Rewind keeps track of everything
           you play — then turns it into stats, stories and playlists.
         </p>
         <div class="poster__actions">

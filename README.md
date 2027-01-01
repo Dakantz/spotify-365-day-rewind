@@ -1,6 +1,6 @@
 # 365 days of rewind
 
-Self-hosted listening tracker for Spotify. It records everything you play, every few minutes,
+Your spotify rewind, every day: a listening tracker for Spotify. It records everything you play, every few minutes,
 and turns it into dashboards, a year-in-review story player, community leaderboards, taste
 comparisons with friends and auto-refreshing playlists.
 

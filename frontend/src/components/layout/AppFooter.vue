@@ -5,7 +5,7 @@ import { RouterLink } from 'vue-router'
 <template>
   <footer class="footer">
     <div class="container footer__inner">
-      <p>365 days of rewind — a self-hosted listening diary.</p>
+      <p>365 days of rewind — a rewind every day.</p>
       <nav aria-label="Footer">
         <RouterLink to="/about">About</RouterLink>
         <RouterLink to="/settings">Settings</RouterLink>

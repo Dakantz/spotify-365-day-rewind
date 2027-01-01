@@ -6,7 +6,7 @@ import PageHero from '@/components/layout/PageHero.vue'
   <div>
     <PageHero
       title="About Rewind"
-      lead="365 days of rewind is an open-source, self-hosted listening tracker."
+      lead="365 days of rewind. A rewind every day."
       :seed="41"
     />
     <div class="container about">
