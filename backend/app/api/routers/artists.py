@@ -13,7 +13,7 @@ router = APIRouter()
 
 
 @router.get("/search")
-async def search(
+async def search_artists(
     session: SessionDep,
     user: CurrentUser,
     catalog: ArtworkDep,

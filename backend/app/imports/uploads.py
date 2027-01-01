@@ -9,6 +9,7 @@ from fastapi import HTTPException, Request, UploadFile, status
 from redis.asyncio import Redis
 from starlette.datastructures import UploadFile as StarletteUploadFile
 
+from app.api.errors import invalid
 from app.imports import store
 from app.imports.parse import ImportFormatError, is_zip, parse_uploads
 from app.jobs import names
@@ -47,12 +48,10 @@ async def read_files(request: Request) -> list[UploadFile]:
     except HTTPException:
         raise
     except Exception as e:  # malformed multipart body
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Invalid upload") from e
+        raise invalid("body", "files", "Invalid multipart upload") from e
     files = [f for f in form.getlist("files") if isinstance(f, StarletteUploadFile)]
     if not files:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, "Attach one or more files as `files`"
-        )
+        raise invalid("body", "files", "Attach one or more files as `files`")
     return files  # type: ignore[return-value]
 
 

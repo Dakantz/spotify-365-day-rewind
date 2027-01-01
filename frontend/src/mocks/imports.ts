@@ -4,21 +4,18 @@
  * without a backend. A file name containing "broken" makes the job fail while resolving.
  */
 import type { ImportStatus } from '@/api/types'
+import { HttpError } from './http'
 
 export const IMPORT_PHASES_MS = { queued: 800, resolving: 2400, importing: 2400 } as const
 const MAX_BYTES = 300 * 1024 * 1024
 
-export class ImportHttpError extends Error {
-  constructor(
-    readonly status: number,
-    detail: string,
-  ) {
-    super(detail)
-  }
-}
+export class ImportHttpError extends HttpError {}
+
+/** The job's own copy; `progress` is read-only (computed) in the API schema. */
+type JobStatus = { -readonly [K in keyof ImportStatus]: ImportStatus[K] }
 
 interface Job {
-  status: ImportStatus
+  status: JobStatus
   started: number
   fail: boolean
 }
@@ -118,7 +115,7 @@ export function createImport(files: UploadedFile[], now = Date.now()): ImportSta
   )
   const c = counts(files)
   const iso = new Date(now).toISOString().slice(0, 19)
-  const status: ImportStatus = {
+  const status: JobStatus = {
     id: Math.random().toString(16).slice(2, 18).padEnd(16, '0'),
     state: 'queued',
     kind: extended ? 'extended' : 'basic',

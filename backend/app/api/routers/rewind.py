@@ -3,9 +3,10 @@
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Query
 
 from app.api.deps import CurrentUser, SessionDep
+from app.api.errors import invalid
 from app.api.params import ArtworkDep, TzDep
 from app.schemas.rewind import Rewind, RewindPeriods
 from app.services import rewind
@@ -16,7 +17,7 @@ router = APIRouter()
 
 
 @router.get("/years")
-async def years(session: SessionDep, user: CurrentUser, tz: TzDep) -> RewindPeriods:
+async def rewind_years(session: SessionDep, user: CurrentUser, tz: TzDep) -> RewindPeriods:
     return await rewind.years(session, user.userid, tz)
 
 
@@ -34,7 +35,7 @@ async def get_rewind(
     if year is None and from_ is not None and to is not None:
         start, end = naive_utc(from_), naive_utc(to)
         if start >= end:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "`from` must be before `to`")
+            raise invalid("query", "from", "`from` must be before `to`")
         w, title = Window(start, end, user.userid, tz), "Your rewind"
     else:
         year = year or today(tz).year

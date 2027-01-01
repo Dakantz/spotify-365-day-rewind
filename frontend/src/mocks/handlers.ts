@@ -1,10 +1,11 @@
 /**
- * Mock API router: a fetch-compatible function that answers every documented endpoint
- * from in-memory fixtures. Enabled with VITE_MOCK=1 (see src/mocks/index.ts).
+ * Mock API router: a fetch-compatible function that answers every operation of the OpenAPI
+ * spec from in-memory fixtures. Enabled with VITE_MOCK=1 (see src/mocks/index.ts).
  */
 import type {
-  CallbackRequest,
+  ApiPath,
   Comparison,
+  JsonBody,
   LeaderboardEntry,
   MeUpdate,
   PlaylistOut,
@@ -12,12 +13,15 @@ import type {
   PublicProfile,
   RecentPlay,
   Scale,
+  SuccessJson,
+  paths,
 } from '@/api/types'
 import { artists, me, mePublic, toArtistRef, toTrackRef, tracks, users } from './catalog'
 import { generateHistory } from './history'
 import { createRng, hashString } from '@/utils/random'
 import { buildRewind } from './rewind'
-import { createImport, getImport, ImportHttpError, listImports } from './imports'
+import { createImport, getImport, listImports } from './imports'
+import { HttpError, json } from './http'
 import type { UploadRequest, UploadResponse } from '@/api/client'
 import { Stats, type Range } from './stats'
 
@@ -67,22 +71,6 @@ const playlists: PlaylistOut[] = [
 ]
 
 const state = { loggedIn: true, deleted: false }
-
-class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    detail: string,
-  ) {
-    super(detail)
-  }
-}
-
-function json(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  })
-}
 
 function rangeOf(q: URLSearchParams): Range {
   const to = q.get('to') ? Date.parse(q.get('to')!) : Date.now()
@@ -246,244 +234,257 @@ function previewPlaylist(p: PlaylistParams) {
   return [...new Map(list.map((t) => [t.id, t])).values()].slice(0, 30)
 }
 
-type Handler = (ctx: { q: URLSearchParams; body: unknown; params: string[] }) => unknown
+// ---- typed route table -----------------------------------------------------------
+// One handler per operation in the OpenAPI spec, keyed "METHOD /api/path/{param}".
+// A handler's return value must match the operation's 2xx schema, and a missing or
+// unknown route is a compile error, so the mock cannot drift from the spec.
 
-const routes: [string, RegExp, Handler][] = [
-  ['GET', /^\/health$/, () => ({ status: 'ok' })],
-  [
-    'GET',
-    /^\/auth\/login$/,
-    ({ q }) => {
-      const stateToken = `mock-${Math.random().toString(36).slice(2, 10)}`
-      const redirect = q.get('redirect_uri') ?? `${location.origin}/callback`
-      return { url: `${redirect}?code=mock-code&state=${stateToken}`, state: stateToken }
-    },
-  ],
-  [
-    'POST',
-    /^\/auth\/callback$/,
-    ({ body }) => {
-      const b = body as CallbackRequest
-      if (!b?.code) throw new HttpError(422, 'code missing')
-      state.loggedIn = true
-      return { token: 'mock.jwt.token', user: me }
-    },
-  ],
-  ['GET', /^\/me$/, () => me],
-  [
-    'PATCH',
-    /^\/me$/,
-    ({ body }) => {
-      const patch = body as MeUpdate
-      for (const [k, v] of Object.entries(patch)) {
-        if (typeof v === 'boolean') (me as unknown as Record<string, boolean>)[k] = v
-      }
-      return me
-    },
-  ],
-  [
-    'POST',
-    /^\/me\/export$/,
-    () => ({ message: 'Export queued — you will receive an email with a zip file.' }),
-  ],
-  ['DELETE', /^\/me$/, () => ({ message: 'Account deletion queued.' })],
-  ['GET', /^\/me\/imports$/, () => listImports()],
-  ['GET', /^\/me\/imports\/([^/]+)$/, ({ params }) => getImport(params[0] ?? '')],
-  [
-    'GET',
-    /^\/me\/now-playing$/,
-    () => {
-      const last = recent(new URLSearchParams('limit=1'))[0]
-      return { is_playing: true, track: last?.track ?? null, progress_ms: 74_000 }
-    },
-  ],
-  ['GET', /^\/stats\/summary$/, ({ q }) => stats.summary(rangeOf(q), scopeFactor(q))],
-  [
-    'GET',
-    /^\/stats\/timeline$/,
-    ({ q }) => stats.timeline(rangeOf(q), (q.get('scale') ?? 'day') as Scale, scopeFactor(q)),
-  ],
-  [
-    'GET',
-    /^\/stats\/top\/tracks$/,
-    ({ q }) => paginate(stats.topTracks(rangeOf(q), scopeFactor(q)), q),
-  ],
-  [
-    'GET',
-    /^\/stats\/top\/artists$/,
-    ({ q }) => paginate(stats.topArtists(rangeOf(q), scopeFactor(q)), q),
-  ],
-  [
-    'GET',
-    /^\/stats\/top\/albums$/,
-    ({ q }) => paginate(stats.topAlbums(rangeOf(q), scopeFactor(q)), q),
-  ],
-  [
-    'GET',
-    /^\/stats\/top\/genres$/,
-    ({ q }) => paginate(stats.topGenres(rangeOf(q), scopeFactor(q)), q),
-  ],
-  ['GET', /^\/stats\/recent$/, ({ q }) => recent(q)],
-  [
-    'GET',
-    /^\/stats\/rhythm$/,
-    ({ q }) => stats.rhythm(rangeOf(q), q.get('tz') ?? 'UTC', scopeFactor(q)),
-  ],
-  [
-    'GET',
-    /^\/stats\/calendar$/,
-    ({ q }) => stats.calendar(Number(q.get('year') ?? new Date().getFullYear())),
-  ],
-  ['GET', /^\/stats\/streaks$/, () => stats.streaks()],
-  [
-    'GET',
-    /^\/stats\/discoveries$/,
-    ({ q }) => stats.discoveries(rangeOf(q), Number(q.get('limit') ?? 10)),
-  ],
-  ['GET', /^\/stats\/repeats$/, ({ q }) => stats.repeats(rangeOf(q), Number(q.get('limit') ?? 10))],
-  [
-    'GET',
-    /^\/stats\/artists\/([^/]+)$/,
-    ({ q, params }) => {
-      const detail = stats.artistDetail(decodeURIComponent(params[0] ?? ''), rangeOf(q))
-      if (!detail) throw new HttpError(404, 'Artist not found')
-      return detail
-    },
-  ],
-  [
-    'GET',
-    /^\/rewind\/years$/,
-    () => {
-      const years: number[] = []
-      for (let y = new Date().getFullYear(); y >= new Date(stats.firstPlay).getFullYear(); y--)
-        years.push(y)
-      return { years }
-    },
-  ],
-  [
-    'GET',
-    /^\/rewind$/,
-    ({ q }) => {
-      const year = q.get('year')
-      if (year) {
-        const y = Number(year)
-        return buildRewind(
-          stats,
-          { from: new Date(y, 0, 1).getTime(), to: new Date(y + 1, 0, 1).getTime() },
-          `Your ${y} on repeat`,
-        )
-      }
-      return buildRewind(stats, rangeOf(q), 'Your last 30 days')
-    },
-  ],
-  ['GET', /^\/leaderboard$/, ({ q }) => leaderboard(q)],
-  [
-    'GET',
-    /^\/users\/search$/,
-    ({ q }) => {
-      const term = (q.get('q') ?? '').toLowerCase()
-      return users
-        .filter((u) => u.name.toLowerCase().includes(term))
-        .map((u) => ({ id: u.id, name: u.name, image_url: u.image_url }))
-    },
-  ],
-  ['GET', /^\/users\/([^/]+)$/, ({ params }) => profile(decodeURIComponent(params[0] ?? ''))],
-  [
-    'GET',
-    /^\/compare\/([^/]+)$/,
-    ({ q, params }) => compare(decodeURIComponent(params[0] ?? ''), rangeOf(q)),
-  ],
-  [
-    'GET',
-    /^\/artists\/search$/,
-    ({ q }) => {
-      const term = (q.get('q') ?? '').toLowerCase()
-      return artists
-        .filter((a) => a.name.toLowerCase().includes(term))
-        .slice(0, 10)
-        .map(toArtistRef)
-    },
-  ],
-  ['GET', /^\/playlists$/, () => playlists],
-  ['POST', /^\/playlists\/preview$/, ({ body }) => previewPlaylist(body as PlaylistParams)],
-  [
-    'POST',
-    /^\/playlists$/,
-    ({ body }) => {
-      const params = body as PlaylistParams
-      if (!params?.name) throw new HttpError(422, 'name required')
-      const id = Math.max(0, ...playlists.map((p) => p.id)) + 1
-      const created: PlaylistOut = {
-        id,
-        uri: `spotify:playlist:mock${id}`,
-        url: `https://open.spotify.com/playlist/mock${id}`,
-        params,
-        created: new Date().toISOString(),
-        last_update: new Date().toISOString(),
-        active: params.refreshEvery !== 'NEVER',
-      }
-      playlists.unshift(created)
-      return created
-    },
-  ],
-  [
-    'POST',
-    /^\/playlists\/(\d+)\/refresh$/,
-    ({ params }) => {
-      const p = playlists.find((x) => x.id === Number(params[0]))
-      if (!p) throw new HttpError(404, 'Playlist not found')
-      p.last_update = new Date().toISOString()
-      return { message: 'Refresh queued' }
-    },
-  ],
-  [
-    'DELETE',
-    /^\/playlists\/(\d+)$/,
-    ({ params }) => {
-      const p = playlists.find((x) => x.id === Number(params[0]))
-      if (!p) throw new HttpError(404, 'Playlist not found')
-      p.active = false
-      return { message: 'Auto-refresh stopped' }
-    },
-  ],
-]
+type Method = 'get' | 'post' | 'patch' | 'delete'
+type OperationAt<P extends ApiPath, M extends Method> = NonNullable<paths[P][M]>
+
+export type RouteKey = {
+  [P in ApiPath]: {
+    [M in Method]: [OperationAt<P, M>] extends [never] ? never : `${Uppercase<M>} ${P}`
+  }[Method]
+}[ApiPath]
+
+type OperationOf<K extends RouteKey> = K extends `${infer M} ${infer P extends ApiPath}`
+  ? OperationAt<P, Lowercase<M> & Method>
+  : never
+
+type PathParamsOf<K extends RouteKey> =
+  OperationOf<K> extends { parameters: { path: infer P extends object } }
+    ? { [Name in keyof P]: string }
+    : Record<string, never>
+
+export interface RouteContext<K extends RouteKey> {
+  q: URLSearchParams
+  /** decoded path parameters (raw strings; the route pattern guarantees presence) */
+  path: PathParamsOf<K>
+  body: JsonBody<OperationOf<K>>
+  request: Request
+}
+
+export type RouteResponse<K extends RouteKey> = SuccessJson<OperationOf<K>>
+
+type Routes = {
+  [K in RouteKey]: (ctx: RouteContext<K>) => RouteResponse<K> | Promise<RouteResponse<K>>
+}
+
+/** Routes whose success status is 202 – must list exactly the operations declaring a 202. */
+type AcceptedKey = {
+  [K in RouteKey]: 202 extends keyof OperationOf<K>['responses'] ? K : never
+}[RouteKey]
+const ACCEPTED: Record<AcceptedKey, true> = {
+  'DELETE /api/me': true,
+  'POST /api/me/export': true,
+  'POST /api/me/imports': true,
+}
+
+const SCALES: readonly Scale[] = ['hour', 'day', 'week', 'month']
+
+function applyMePatch(patch: MeUpdate): void {
+  Object.assign(me, patch)
+}
+
+const routes: Routes = {
+  'GET /api/health': () => ({ status: 'ok' }),
+  'GET /api/auth/login': ({ q }) => {
+    const stateToken = `mock-${Math.random().toString(36).slice(2, 10)}`
+    const redirect = q.get('redirect_uri') ?? `${location.origin}/callback`
+    return { url: `${redirect}?code=mock-code&state=${stateToken}`, state: stateToken }
+  },
+  'POST /api/auth/callback': ({ body }) => {
+    if (!body?.code) throw new HttpError(422, 'code missing')
+    state.loggedIn = true
+    return { token: 'mock.jwt.token', user: me }
+  },
+  'GET /api/me': () => me,
+  'PATCH /api/me': ({ body }) => {
+    applyMePatch(body)
+    return me
+  },
+  'DELETE /api/me': () => ({ message: 'Account deletion queued.' }),
+  'POST /api/me/export': () => ({
+    message: 'Export queued — you will receive an email with a zip file.',
+  }),
+  'GET /api/me/now-playing': () => {
+    const last = recent(new URLSearchParams('limit=1'))[0]
+    return { is_playing: true, track: last?.track ?? null, progress_ms: 74_000 }
+  },
+  'GET /api/me/imports': () => listImports(),
+  'POST /api/me/imports': async ({ request }) => {
+    const form = await request.formData()
+    const files = form.getAll('files').filter((f): f is File => typeof f !== 'string')
+    return createImport(files.map((f) => ({ name: f.name, size: f.size })))
+  },
+  'GET /api/me/imports/{import_id}': ({ path }) => getImport(path.import_id),
+
+  'GET /api/stats/summary': ({ q }) => stats.summary(rangeOf(q), scopeFactor(q)),
+  'GET /api/stats/timeline': ({ q }) =>
+    stats.timeline(rangeOf(q), SCALES.find((s) => s === q.get('scale')) ?? 'day', scopeFactor(q)),
+  'GET /api/stats/top/tracks': ({ q }) => paginate(stats.topTracks(rangeOf(q), scopeFactor(q)), q),
+  'GET /api/stats/top/artists': ({ q }) =>
+    paginate(stats.topArtists(rangeOf(q), scopeFactor(q)), q),
+  'GET /api/stats/top/albums': ({ q }) => paginate(stats.topAlbums(rangeOf(q), scopeFactor(q)), q),
+  'GET /api/stats/top/genres': ({ q }) => paginate(stats.topGenres(rangeOf(q), scopeFactor(q)), q),
+  'GET /api/stats/recent': ({ q }) => recent(q),
+  'GET /api/stats/rhythm': ({ q }) =>
+    stats.rhythm(rangeOf(q), q.get('tz') ?? 'UTC', scopeFactor(q)),
+  'GET /api/stats/calendar': ({ q }) =>
+    stats.calendar(Number(q.get('year') ?? new Date().getFullYear())),
+  'GET /api/stats/streaks': () => stats.streaks(),
+  'GET /api/stats/discoveries': ({ q }) =>
+    stats.discoveries(rangeOf(q), Number(q.get('limit') ?? 10)),
+  'GET /api/stats/repeats': ({ q }) => stats.repeats(rangeOf(q), Number(q.get('limit') ?? 10)),
+  'GET /api/stats/artists/{artist_id}': ({ q, path }) => {
+    const detail = stats.artistDetail(path.artist_id, rangeOf(q))
+    if (!detail) throw new HttpError(404, 'Artist not found')
+    return detail
+  },
+
+  'GET /api/rewind/years': () => {
+    const years: number[] = []
+    for (let y = new Date().getFullYear(); y >= new Date(stats.firstPlay).getFullYear(); y--)
+      years.push(y)
+    return { years }
+  },
+  'GET /api/rewind': ({ q }) => {
+    const year = q.get('year')
+    if (year) {
+      const y = Number(year)
+      return buildRewind(
+        stats,
+        { from: new Date(y, 0, 1).getTime(), to: new Date(y + 1, 0, 1).getTime() },
+        `Your ${y} on repeat`,
+      )
+    }
+    return buildRewind(stats, rangeOf(q), 'Your last 30 days')
+  },
+
+  'GET /api/leaderboard': ({ q }) => leaderboard(q),
+  'GET /api/users/search': ({ q }) => {
+    const term = (q.get('q') ?? '').toLowerCase()
+    return users
+      .filter((u) => u.name.toLowerCase().includes(term))
+      .map((u) => ({ id: u.id, name: u.name, image_url: u.image_url }))
+  },
+  'GET /api/users/{spotify_id}': ({ path }) => profile(path.spotify_id),
+  'GET /api/compare/{spotify_id}': ({ q, path }) => compare(path.spotify_id, rangeOf(q)),
+  'GET /api/artists/search': ({ q }) => {
+    const term = (q.get('q') ?? '').toLowerCase()
+    return artists
+      .filter((a) => a.name.toLowerCase().includes(term))
+      .slice(0, 10)
+      .map(toArtistRef)
+  },
+
+  'GET /api/playlists': () => playlists,
+  'POST /api/playlists/preview': ({ body }) => previewPlaylist(body),
+  'POST /api/playlists': ({ body }) => {
+    if (!body?.name) throw new HttpError(422, 'name required')
+    const id = Math.max(0, ...playlists.map((p) => p.id)) + 1
+    const created: PlaylistOut = {
+      id,
+      uri: `spotify:playlist:mock${id}`,
+      url: `https://open.spotify.com/playlist/mock${id}`,
+      params: { ...body, description: body.description ?? null },
+      created: new Date().toISOString(),
+      last_update: new Date().toISOString(),
+      active: body.refreshEvery !== 'NEVER',
+    }
+    playlists.unshift(created)
+    return created
+  },
+  'POST /api/playlists/{playlist_id}/refresh': ({ path }) => {
+    const p = playlists.find((x) => x.id === Number(path.playlist_id))
+    if (!p) throw new HttpError(404, 'Playlist not found')
+    p.last_update = new Date().toISOString()
+    return { message: 'Refresh queued' }
+  },
+  'DELETE /api/playlists/{playlist_id}': ({ path }) => {
+    const p = playlists.find((x) => x.id === Number(path.playlist_id))
+    if (!p) throw new HttpError(404, 'Playlist not found')
+    p.active = false
+    return { message: 'Auto-refresh stopped' }
+  },
+}
+
+// ---- dispatch -------------------------------------------------------------------
+
+/** What the dispatcher sees once the per-route typing has done its job. */
+type RawHandler = (ctx: {
+  q: URLSearchParams
+  path: Record<string, string>
+  body: unknown
+  request: Request
+}) => unknown
+
+interface CompiledRoute {
+  key: string
+  method: string
+  pattern: RegExp
+  names: string[]
+  handler: RawHandler
+}
+
+const isAccepted = (key: string): boolean => Object.hasOwn(ACCEPTED, key)
+
+const compiled: CompiledRoute[] = Object.entries(routes).map(([key, handler]) => {
+  const [method = '', template = ''] = key.split(' ')
+  const names: string[] = []
+  const source = template.replace(/\{(\w+)\}/g, (_, name: string) => {
+    names.push(name)
+    return '([^/]+)'
+  })
+  // Transport boundary: each handler is typed for its own route; the dispatcher calls it
+  // with the params its pattern extracted and the request's JSON body.
+  return { key, method, pattern: new RegExp(`^${source}$`), names, handler: handler as RawHandler }
+})
+
+async function readJson(request: Request): Promise<unknown> {
+  if (!request.headers.get('Content-Type')?.includes('application/json')) return undefined
+  const text = await request.text()
+  return text ? JSON.parse(text) : undefined
+}
 
 export interface MockOptions {
   latency?: number
 }
 
+/** A `fetch` replacement (see `setFetch`) that answers every operation from fixtures. */
 export function createMockFetch(opts: MockOptions = {}) {
-  return async (input: string, init: RequestInit = {}): Promise<Response> => {
-    const url = new URL(input, 'http://mock.local')
-    const path = url.pathname.replace(/^\/api/, '')
-    const method = (init.method ?? 'GET').toUpperCase()
+  return async (request: Request): Promise<Response> => {
+    // origin-agnostic: only the path and query matter
+    const url = new URL(request.url, 'http://mock.local')
+    const path = url.pathname
+    const method = request.method.toUpperCase()
     if (opts.latency) await new Promise((r) => setTimeout(r, opts.latency! * (0.5 + Math.random())))
 
-    const isAuthRoute = path.startsWith('/auth/') || path === '/health'
-    const auth = new Headers(init.headers).get('Authorization')
-    if (!isAuthRoute && !auth) return json({ detail: 'Not authenticated' }, 401)
+    const isAuthRoute = path.startsWith('/api/auth/') || path === '/api/health'
+    if (!isAuthRoute && !request.headers.get('Authorization'))
+      return json(new HttpError(401, 'Not authenticated').body(), 401)
     // e2e hook: localStorage "rewind.mock.fail" = "500" simulates a broken API for stats
-    if (failMode() === '500' && /^\/(stats|rewind)\//.test(path))
+    if (failMode() === '500' && /^\/api\/(stats|rewind)\//.test(path))
       return json({ detail: 'Internal Server Error' }, 500)
 
-    for (const [m, re, handler] of routes) {
-      if (m !== method) continue
-      const match = re.exec(path)
+    for (const route of compiled) {
+      if (route.method !== method) continue
+      const match = route.pattern.exec(path)
       if (!match) continue
+      const params = Object.fromEntries(
+        route.names.map((name, i) => [name, decodeURIComponent(match[i + 1] ?? '')]),
+      )
       try {
-        const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
-        const accepted = path === '/me/export' || (path === '/me' && method === 'DELETE')
-        return json(
-          handler({ q: url.searchParams, body, params: match.slice(1) }),
-          accepted ? 202 : 200,
-        )
+        const body = await readJson(request)
+        const data = await route.handler({ q: url.searchParams, path: params, body, request })
+        return json(data, isAccepted(route.key) ? 202 : 200)
       } catch (err) {
-        if (err instanceof HttpError || err instanceof ImportHttpError)
-          return json({ detail: err.message }, err.status)
+        if (err instanceof HttpError) return json(err.body(), err.status)
         return json({ detail: String(err) }, 500)
       }
     }
-    return json({ detail: 'Not Found' }, 404)
+    return json(new HttpError(404, 'Not Found').body(), 404)
   }
 }
 
@@ -495,12 +496,15 @@ function failMode(): string | null {
   }
 }
 
-/** Upload transport for the mock API: fakes upload progress, then answers like POST /me/imports. */
+/**
+ * Upload transport for the mock API: fakes upload progress, then sends the form through the
+ * mock fetch as POST /api/me/imports.
+ */
 export function createMockUploader(opts: { durationMs?: number } = {}) {
   const duration = opts.durationMs ?? 1200
+  const mockFetch = createMockFetch()
   return async (req: UploadRequest): Promise<UploadResponse> => {
-    if (!req.headers.Authorization) return { status: 401, body: '{"detail":"Not authenticated"}' }
-    const files = req.form.getAll('files').filter((f): f is File => f instanceof File)
+    const files = req.form.getAll('files').filter((f): f is File => typeof f !== 'string')
     const total = Math.max(
       1,
       files.reduce((a, f) => a + f.size, 0),
@@ -511,13 +515,13 @@ export function createMockUploader(opts: { durationMs?: number } = {}) {
       await new Promise((r) => setTimeout(r, duration / steps))
       req.onProgress?.({ loaded: Math.round((total * i) / steps), total })
     }
-    try {
-      const status = createImport(files.map((f) => ({ name: f.name, size: f.size })))
-      return { status: 202, body: JSON.stringify(status) }
-    } catch (err) {
-      if (err instanceof ImportHttpError)
-        return { status: err.status, body: JSON.stringify({ detail: err.message }) }
-      throw err
-    }
+    const res = await mockFetch(
+      new Request(new URL(req.url, 'http://mock.local'), {
+        method: 'POST',
+        headers: req.headers,
+        body: req.form,
+      }),
+    )
+    return { status: res.status, body: await res.text() }
   }
 }

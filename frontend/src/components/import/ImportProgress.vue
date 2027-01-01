@@ -2,14 +2,15 @@
 /** Live progress: upload bytes, then the job's stages with one big progress bar. */
 import { computed } from 'vue'
 import type { UploadProgress } from '@/api/client'
-import type { ImportStatus } from '@/api/types'
+import type { ImportState, ImportStatus } from '@/api/types'
 import Icon from '@/components/ui/Icon.vue'
 import { formatNumber, formatPercent, formatPlays } from '@/utils/format'
 import { formatBytes, STATE_LABEL } from './format'
 
 const props = defineProps<{ status: ImportStatus | null; upload: UploadProgress | null }>()
 
-type Stage = 'upload' | 'queued' | 'resolving' | 'importing' | 'done'
+/** the upload itself, then every job state except `failed` */
+type Stage = 'upload' | Exclude<ImportState, 'failed'>
 const STAGES: { key: Stage; label: string }[] = [
   { key: 'upload', label: 'Upload' },
   { key: 'queued', label: 'Queued' },

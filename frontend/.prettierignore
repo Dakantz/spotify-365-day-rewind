@@ -4,3 +4,5 @@ node_modules
 test-results
 playwright-report
 package-lock.json
+# exported by the backend (scripts.export_openapi), compared byte-for-byte there
+openapi.json

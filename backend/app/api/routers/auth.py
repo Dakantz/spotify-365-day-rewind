@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, status
 
 from app.api.deps import HttpDep, RedisDep, SessionDep
+from app.api.errors import errors
 from app.schemas.user import AuthResponse, CallbackRequest, LoginUrl
 from app.services import accounts
 
@@ -16,7 +17,7 @@ async def login(redis: RedisDep, redirect_uri: Annotated[str, Query(min_length=1
     return await accounts.login_url(redis, redirect_uri)
 
 
-@router.post("/callback")
+@router.post("/callback", responses=errors(400))
 async def callback(
     body: CallbackRequest, session: SessionDep, redis: RedisDep, http: HttpDep
 ) -> AuthResponse:

@@ -103,7 +103,7 @@ backend/
   tests/
 frontend/
   src/
-    api/          typed client + types
+    api/          client + types generated from the OpenAPI spec (openapi.json)
     mocks/        mock API used by `VITE_MOCK=1` and e2e tests
     components/   ui, charts, stats, story, layout
     composables/  period, story player, count-up, …

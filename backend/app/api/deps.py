@@ -9,6 +9,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.errors import invalid
 from app.core.db import get_session
 from app.core.redis import get_redis
 from app.core.security import decode_token
@@ -82,7 +83,7 @@ class Period:
         end = _naive_utc(to) if to else datetime.now(UTC).replace(tzinfo=None)
         start = _naive_utc(from_) if from_ else end - timedelta(days=28)
         if start >= end:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "`from` must be before `to`")
+            raise invalid("query", "from", "`from` must be before `to`")
         self.start, self.end = start, end
 
 

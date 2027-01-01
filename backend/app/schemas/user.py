@@ -1,5 +1,7 @@
 from datetime import datetime
 
+from pydantic import Field
+
 from app.schemas.common import Model
 
 
@@ -16,9 +18,11 @@ class Me(Model):
 
 
 class MeUpdate(Model):
-    report_weekly: bool | None = None
-    report_monthly: bool | None = None
-    allow_public_display: bool | None = None
+    """Partial update: omit a field to leave it unchanged (``null`` is rejected)."""
+
+    report_weekly: bool = Field(default=None, json_schema_extra=lambda s: s.pop("default"))  # type: ignore[assignment]
+    report_monthly: bool = Field(default=None, json_schema_extra=lambda s: s.pop("default"))  # type: ignore[assignment]
+    allow_public_display: bool = Field(default=None, json_schema_extra=lambda s: s.pop("default"))  # type: ignore[assignment]
 
 
 class LoginUrl(Model):

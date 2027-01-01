@@ -12,7 +12,7 @@ import {
 import { tokenStorage } from '../token'
 
 describe('error helpers', () => {
-  afterEach(() => setFetch((i, init) => fetch(i, init)))
+  afterEach(() => setFetch(null))
 
   it('keeps the backend code and shows Spotify outage details verbatim', async () => {
     setFetch(
@@ -72,5 +72,17 @@ describe('import upload', () => {
     expect(err).toBeInstanceOf(ApiError)
     expect((err as ApiError).status).toBe(status)
     expect((err as ApiError).message).toBe(`nope ${status}`)
+  })
+
+  it('shows the first validation message of a 422', async () => {
+    setUploader(async () => ({
+      status: 422,
+      body: JSON.stringify({
+        detail: [{ loc: ['body', 'files'], msg: 'Choose at least one file.', type: 'value_error' }],
+      }),
+    }))
+    const err = await api.startImport([]).catch((e: unknown) => e)
+    expect((err as ApiError).status).toBe(422)
+    expect(errorMessage(err)).toBe('Choose at least one file.')
   })
 })

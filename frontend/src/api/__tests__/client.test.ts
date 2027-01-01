@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError, buildUrl, setFetch, setUnauthorizedHandler } from '../client'
+import { api, ApiError, errorMessage, setFetch, setUnauthorizedHandler } from '../client'
 import { tokenStorage } from '../token'
 
 const json = (data: unknown, status = 200) =>
@@ -9,34 +9,42 @@ describe('api client', () => {
   beforeEach(() => localStorage.clear())
   afterEach(() => {
     setUnauthorizedHandler(null)
-    setFetch((i, init) => fetch(i, init))
+    setFetch(null)
   })
 
-  it('builds URLs and skips empty params', () => {
-    expect(buildUrl('/stats/summary', { from: 'a', to: undefined, scope: '', limit: 5 })).toBe(
-      '/api/stats/summary?from=a&limit=5',
-    )
-    expect(buildUrl('/me')).toBe('/api/me')
-  })
+  /** Path + query of the n-th request the transport saw. */
+  const target = (req: Request) => {
+    const url = new URL(req.url)
+    return url.pathname + url.search
+  }
 
-  it('sends the bearer token and query params', async () => {
+  it('sends the bearer token and query params, skipping empty ones', async () => {
     tokenStorage.set('jwt-123')
-    const spy = vi.fn(async (_url: string, _init?: RequestInit) => json([]))
+    const spy = vi.fn(async (_req: Request) => json([]))
     setFetch(spy)
-    await api.topTracks({ from: '2026-01-01T00:00:00.000Z', limit: 5 })
-    const [url, init] = spy.mock.calls[0]!
-    expect(url).toBe('/api/stats/top/tracks?from=2026-01-01T00%3A00%3A00.000Z&limit=5')
-    expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer jwt-123')
+    await api.topTracks({ from: '2026-01-01T00:00:00.000Z', to: null, limit: 5 })
+    const req = spy.mock.calls[0]![0]
+    expect(req.method).toBe('GET')
+    expect(target(req)).toBe('/api/stats/top/tracks?from=2026-01-01T00%3A00%3A00.000Z&limit=5')
+    expect(req.headers.get('Authorization')).toBe('Bearer jwt-123')
+    expect(req.headers.get('Accept')).toBe('application/json')
+  })
+
+  it('encodes path parameters', async () => {
+    const spy = vi.fn(async (_req: Request) => json({}))
+    setFetch(spy)
+    await api.artist('a/b c', { tz: 'Europe/Berlin' })
+    expect(target(spy.mock.calls[0]![0])).toBe('/api/stats/artists/a%2Fb%20c?tz=Europe%2FBerlin')
   })
 
   it('serialises JSON bodies', async () => {
-    const spy = vi.fn(async (_url: string, _init?: RequestInit) => json({ report_weekly: true }))
+    const spy = vi.fn(async (_req: Request) => json({ report_weekly: true }))
     setFetch(spy)
     await api.updateMe({ report_weekly: true })
-    const init = spy.mock.calls[0]![1]!
-    expect(init.method).toBe('PATCH')
-    expect(init.body).toBe('{"report_weekly":true}')
-    expect((init.headers as Record<string, string>)['Content-Type']).toBe('application/json')
+    const req = spy.mock.calls[0]![0]
+    expect(req.method).toBe('PATCH')
+    expect(await req.text()).toBe('{"report_weekly":true}')
+    expect(req.headers.get('Content-Type')).toBe('application/json')
   })
 
   it('clears the token and notifies on 401', async () => {
@@ -55,6 +63,40 @@ describe('api client', () => {
     expect(err).toBeInstanceOf(ApiError)
     expect(err.status).toBe(409)
     expect(err.message).toBe('Playlist not active')
+  })
+
+  it('turns FastAPI 422 validation errors into a readable ApiError', async () => {
+    setFetch(async () =>
+      json(
+        {
+          detail: [
+            {
+              loc: ['query', 'from'],
+              msg: 'Value error, from must be before to',
+              type: 'value_error',
+            },
+          ],
+        },
+        422,
+      ),
+    )
+    const err = await api.summary({ from: 'b', to: 'a' }).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(ApiError)
+    expect((err as ApiError).status).toBe(422)
+    expect((err as ApiError).message).toBe('Value error, from must be before to')
+    expect(errorMessage(err)).toBe('Value error, from must be before to')
+    expect(Array.isArray((err as ApiError).detail)).toBe(true)
+  })
+
+  it('falls back to the status text for non-JSON error bodies', async () => {
+    setFetch(
+      async () =>
+        new Response('<html>bad gateway</html>', { status: 502, statusText: 'Bad Gateway' }),
+    )
+    const err = await api.me().catch((e: unknown) => e)
+    expect((err as ApiError).status).toBe(502)
+    expect((err as ApiError).detail).toBe('Bad Gateway')
+    expect((err as ApiError).code).toBeNull()
   })
 
   it('accepts 202 responses with a body', async () => {

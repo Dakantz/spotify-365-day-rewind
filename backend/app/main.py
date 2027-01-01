@@ -8,7 +8,9 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 
+from app.api.errors import AUTHED_ERRORS, SPOTIFY_ERRORS
 from app.api.routers import artists, auth, health, me, playlists, rewind, social, stats
 from app.core.config import get_settings
 from app.core.db import dispose_engine
@@ -27,9 +29,21 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await dispose_engine()
 
 
+def operation_id(route: APIRoute) -> str:
+    """OpenAPI operationId = the route function name in camelCase (``top_tracks`` ->
+    ``topTracks``), so generated clients get readable, stable names."""
+    head, *rest = route.name.split("_")
+    return head + "".join(part.title() for part in rest)
+
+
 def create_app() -> FastAPI:
     logging.basicConfig(level=logging.INFO)
-    app = FastAPI(title="365 days of rewind", version="2.0.0", lifespan=lifespan)
+    app = FastAPI(
+        title="365 days of rewind",
+        version="2.0.0",
+        lifespan=lifespan,
+        generate_unique_id_function=operation_id,
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=get_settings().cors_origins,
@@ -59,14 +73,17 @@ def create_app() -> FastAPI:
         )
 
     api = "/api"
+    authed = AUTHED_ERRORS
     app.include_router(health.router, prefix=api, tags=["health"])
-    app.include_router(auth.router, prefix=f"{api}/auth", tags=["auth"])
-    app.include_router(me.router, prefix=f"{api}/me", tags=["me"])
-    app.include_router(stats.router, prefix=f"{api}/stats", tags=["stats"])
-    app.include_router(rewind.router, prefix=f"{api}/rewind", tags=["rewind"])
-    app.include_router(social.router, prefix=api, tags=["social"])
-    app.include_router(artists.router, prefix=f"{api}/artists", tags=["artists"])
-    app.include_router(playlists.router, prefix=f"{api}/playlists", tags=["playlists"])
+    app.include_router(auth.router, prefix=f"{api}/auth", tags=["auth"], responses=SPOTIFY_ERRORS)
+    app.include_router(me.router, prefix=f"{api}/me", tags=["me"], responses=authed)
+    app.include_router(stats.router, prefix=f"{api}/stats", tags=["stats"], responses=authed)
+    app.include_router(rewind.router, prefix=f"{api}/rewind", tags=["rewind"], responses=authed)
+    app.include_router(social.router, prefix=api, tags=["social"], responses=authed)
+    app.include_router(artists.router, prefix=f"{api}/artists", tags=["artists"], responses=authed)
+    app.include_router(
+        playlists.router, prefix=f"{api}/playlists", tags=["playlists"], responses=authed
+    )
     return app
 
 

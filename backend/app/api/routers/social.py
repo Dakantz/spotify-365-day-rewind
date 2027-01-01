@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, status
 
 from app.api.deps import CurrentUser, PeriodDep, SessionDep
+from app.api.errors import errors
 from app.api.params import ArtworkDep, Limit
 from app.models import User
 from app.schemas.common import PublicUser
@@ -46,8 +47,8 @@ async def search_users(
     return await social.search_users(session, q, catalog, limit=limit)
 
 
-@router.get("/users/{spotify_id}")
-async def profile(
+@router.get("/users/{spotify_id}", responses=errors(404))
+async def user_profile(
     spotify_id: str,
     session: SessionDep,
     user: CurrentUser,
@@ -58,8 +59,8 @@ async def profile(
     return await social.profile(session, other, Window(period.start, period.end), catalog)
 
 
-@router.get("/compare/{spotify_id}")
-async def compare(
+@router.get("/compare/{spotify_id}", responses=errors(404))
+async def compare_users(
     spotify_id: str,
     session: SessionDep,
     user: CurrentUser,

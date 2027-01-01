@@ -6,6 +6,7 @@ from arq.connections import ArqRedis
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api.deps import CatalogDep, CurrentUser, HttpDep, SessionDep, SpotifyDep
+from app.api.errors import errors
 from app.core.redis import get_redis
 from app.jobs import names
 from app.jobs.enqueue import queue_audio_analysis
@@ -67,7 +68,7 @@ async def create_playlist(
     return out
 
 
-@router.post("/{playlist_id}/refresh", response_model=Message)
+@router.post("/{playlist_id}/refresh", response_model=Message, responses=errors(404, 409))
 async def refresh_playlist(playlist: OwnPlaylist, queue: QueueDep) -> Message:
     if not playlist.active:
         raise HTTPException(status.HTTP_409_CONFLICT, "Playlist is no longer auto-refreshed")
@@ -76,7 +77,7 @@ async def refresh_playlist(playlist: OwnPlaylist, queue: QueueDep) -> Message:
     return Message(message="Playlist refresh queued")
 
 
-@router.delete("/{playlist_id}", response_model=Message)
+@router.delete("/{playlist_id}", response_model=Message, responses=errors(404))
 async def deactivate_playlist(playlist: OwnPlaylist, session: SessionDep) -> Message:
     playlist.active = False
     await session.commit()

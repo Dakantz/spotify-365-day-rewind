@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from fastapi import APIRouter, HTTPException, Query, status
 
 from app.api.deps import CurrentUser, PeriodDep, ScopeDep, SessionDep
+from app.api.errors import errors, invalid
 from app.api.params import ArtworkDep, Limit, Offset, TzDep
 from app.models import User
 from app.schemas.common import (
@@ -63,9 +64,8 @@ async def timeline(
 ) -> Timeline:
     """Zero-filled buckets; at most ``MAX_POINTS`` (pick a coarser ``scale`` for long ranges)."""
     if (period.end - period.start) / BUCKET[scale] > MAX_POINTS:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT,
-            f"Too many {scale} buckets for this range; use a coarser scale",
+        raise invalid(
+            "query", "scale", f"Too many {scale} buckets for this range; use a coarser scale"
         )
     return await stats.timeline(session, window(period, user, scope, tz), scale)
 
@@ -185,7 +185,7 @@ async def repeats(
     return await stats.repeats(session, window(period, user, "me", tz), catalog, limit=limit)
 
 
-@router.get("/artists/{artist_id}")
+@router.get("/artists/{artist_id}", responses=errors(404))
 async def artist_detail(
     artist_id: str,
     session: SessionDep,

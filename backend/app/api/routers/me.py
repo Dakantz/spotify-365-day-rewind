@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Request
 
 from app.api.deps import CurrentUser, RedisDep, SessionDep, SpotifyDep
+from app.api.errors import VALIDATION_ERROR, errors
 from app.api.params import ArtworkDep
 from app.imports import uploads
 from app.schemas.common import Message
@@ -25,7 +26,7 @@ async def update_me(body: MeUpdate, session: SessionDep, redis: RedisDep, user: 
 
 
 @router.post("/export", status_code=202)
-async def export(redis: RedisDep, user: CurrentUser) -> Message:
+async def export_data(redis: RedisDep, user: CurrentUser) -> Message:
     await accounts.request_export(redis, user)
     return Message(message="Your export is being prepared and will be sent to your email.")
 
@@ -64,7 +65,12 @@ _UPLOAD_BODY = {
 }
 
 
-@router.post("/imports", status_code=202, openapi_extra=_UPLOAD_BODY)
+@router.post(
+    "/imports",
+    status_code=202,
+    openapi_extra=_UPLOAD_BODY,
+    responses={**errors(409, 413, 415), **VALIDATION_ERROR},
+)
 async def create_import(request: Request, redis: RedisDep, user: CurrentUser) -> ImportStatus:
     """Upload Spotify's "Download your data" export (≤ 300 MB); imported in the background."""
     files = await uploads.read_files(request)
@@ -76,6 +82,6 @@ async def list_imports(redis: RedisDep, user: CurrentUser) -> list[ImportStatus]
     return await uploads.list_imports(redis, user)
 
 
-@router.get("/imports/{import_id}")
+@router.get("/imports/{import_id}", responses=errors(404))
 async def get_import(import_id: str, redis: RedisDep, user: CurrentUser) -> ImportStatus:
     return await uploads.get_import(redis, user, import_id)

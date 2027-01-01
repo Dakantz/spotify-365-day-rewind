@@ -8,11 +8,29 @@ Scale = Literal["hour", "day", "week", "month"]
 
 
 class Model(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    # In the OpenAPI *response* schemas, fields with a default are still always present, so
+    # mark them required (generated clients then type ``image_url: string | null``, not
+    # ``image_url?: string | null``). Request schemas keep their optional fields.
+    model_config = ConfigDict(
+        from_attributes=True, json_schema_serialization_defaults_required=True
+    )
 
 
 class Message(Model):
     message: str
+
+
+class ErrorResponse(BaseModel):
+    """Body of every non-validation error (FastAPI's ``HTTPException`` and Spotify failures)."""
+
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
+    detail: str
+    code: str | None = None  # machine-readable, e.g. ``spotify_unavailable`` / ``spotify_auth``
+
+
+class Health(Model):
+    status: Literal["ok"]
 
 
 class TrackRef(Model):

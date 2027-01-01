@@ -1,8 +1,13 @@
+// @vitest-environment node
+// (native Request/FormData/File: jsdom Blobs cannot be sent in a Node Request)
 import { describe, expect, it } from 'vitest'
 import { createMockFetch } from '../handlers'
 
-const f = createMockFetch()
-const auth = { headers: { Authorization: 'Bearer x' } }
+const mockFetch = createMockFetch()
+/** The mock transport receives `Request`s (as built by openapi-fetch); origin is irrelevant. */
+const f = (url: string, init?: RequestInit) =>
+  mockFetch(new Request(new URL(url, 'http://localhost:5173'), init))
+const auth = { headers: { Authorization: 'Bearer x', 'Content-Type': 'application/json' } }
 
 describe('mock API', () => {
   it('requires auth on data endpoints', async () => {
@@ -79,5 +84,32 @@ describe('mock API', () => {
     expect(created.params.name).toBe('Test')
     expect((await f('/api/nope', auth)).status).toBe(404)
     expect((await f('/api/me/export', { ...auth, method: 'POST' })).status).toBe(202)
+  })
+
+  it('answers path-parameter routes and the import upload', async () => {
+    expect((await f('/api/playlists/1/refresh', { ...auth, method: 'POST' })).status).toBe(200)
+    expect((await f('/api/playlists/999', { ...auth, method: 'DELETE' })).status).toBe(404)
+    const form = new FormData()
+    form.append('files', new File(['[]'], 'Streaming_History_Audio_2020.json'))
+    const res = await f('/api/me/imports', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer x' },
+      body: form,
+    })
+    expect(res.status).toBe(202)
+    const created = await res.json()
+    expect(created.state).toBe('queued')
+    const status = await f(`/api/me/imports/${created.id}`, auth)
+    expect((await status.json()).id).toBe(created.id)
+  })
+
+  it('answers 422 with the FastAPI validation shape', async () => {
+    const res = await f('/api/auth/callback', {
+      ...auth,
+      method: 'POST',
+      body: JSON.stringify({ code: '', redirect_uri: 'x' }),
+    })
+    expect(res.status).toBe(422)
+    expect((await res.json()).detail[0].msg).toBe('code missing')
   })
 })

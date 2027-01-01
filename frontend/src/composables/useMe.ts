@@ -14,6 +14,12 @@ export function useMe() {
   })
 }
 
+/** `null`/missing fields in a `MeUpdate` leave the current value untouched. */
+/** Omitted fields leave the current value untouched (the API rejects `null`). */
+function applyPatch(me: Me, patch: MeUpdate): Me {
+  return { ...me, ...patch }
+}
+
 export function useUpdateMe() {
   const client = useQueryClient()
   return useMutation({
@@ -21,7 +27,7 @@ export function useUpdateMe() {
     onMutate: async (patch) => {
       await client.cancelQueries({ queryKey: ['me'] })
       const previous = client.getQueryData<Me>(['me'])
-      if (previous) client.setQueryData<Me>(['me'], { ...previous, ...patch })
+      if (previous) client.setQueryData<Me>(['me'], applyPatch(previous, patch))
       return { previous }
     },
     onError: (_err, _patch, ctx) => {

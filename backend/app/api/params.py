@@ -2,9 +2,10 @@
 
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Query, status
+from fastapi import Depends, Query
 
 from app.api.deps import RedisDep, SpotifyDep
+from app.api.errors import invalid
 from app.services.artwork import SafeCatalog
 from app.services.timeutil import InvalidTimezone, zone
 
@@ -18,9 +19,7 @@ def get_tz(
     try:
         zone(tz)
     except InvalidTimezone:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, f"Unknown time zone {tz!r}"
-        ) from None
+        raise invalid("query", "tz", f"Unknown time zone {tz!r}") from None
     return tz
 
 
